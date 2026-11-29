@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# metrics-server : API "metrics.k8s.io" (CPU/RAM des pods et nœuds).
+# Nécessaire pour "kubectl top", l'autoscaling (HPA) et le dashboard Headlamp.
+# --kubelet-insecure-tls : les certificats des kubelets kubeadm sont
+# auto-signés (trafic interne au VPC uniquement). Amélioration possible :
+# serverTLSBootstrap + approbation des CSR kubelet.
+# ---------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metrics-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: https://kubernetes-sigs.github.io/metrics-server/
+    chart: metrics-server
+    targetRevision: 3.14.0 # metrics-server v0.9.0
+    helm:
+      valuesObject:
+        args:
+          - --kubelet-insecure-tls
+        resources:
+          requests: { cpu: 50m, memory: 64Mi }
+          limits: { memory: 200Mi }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
