@@ -21,7 +21,7 @@ spec:
   source:
     repoURL: https://traefik.github.io/charts
     chart: traefik
-    targetRevision: "*" # dernière stable, à figer après la 1re synchro
+    targetRevision: 43.0.0 # Traefik v3.8.0 (schéma de valeurs validé)
     helm:
       valuesObject:
         deployment:
@@ -35,8 +35,8 @@ spec:
           enabled: true
           isDefaultClass: true
         service:
-          type: NodePort
           spec:
+            type: NodePort
             externalTrafficPolicy: Local
         ports:
           web:
@@ -47,9 +47,8 @@ spec:
           kubernetesIngress:
             publishedService:
               enabled: false
-        logs:
-          access:
-            enabled: true
+        accessLog:
+          enabled: true
         resources:
           requests: { cpu: 50m, memory: 64Mi }
           limits: { memory: 256Mi }
