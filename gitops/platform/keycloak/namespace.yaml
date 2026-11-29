@@ -1,0 +1,10 @@
+# Namespace Keycloak avec Pod Security Admission en mode "restricted" :
+# tout pod non conforme (root, privilèges, capabilities...) est REFUSÉ.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: keycloak
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted

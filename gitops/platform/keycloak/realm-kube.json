@@ -1,0 +1,82 @@
+{
+  "realm": "kube",
+  "displayName": "Kube Lab",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12) and notUsername",
+  "groups": [
+    { "name": "platform-admins" },
+    { "name": "developers" },
+    { "name": "viewers" }
+  ],
+  "users": [
+    {
+      "username": "kube-admin",
+      "email": "kube-admin@kube.lab",
+      "firstName": "Kube",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["platform-admins"],
+      "credentials": [
+        { "type": "password", "value": "${KC_USER_ADMIN_PASSWORD}", "temporary": true }
+      ]
+    },
+    {
+      "username": "dev",
+      "email": "dev@kube.lab",
+      "firstName": "Dev",
+      "lastName": "User",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["developers"],
+      "credentials": [
+        { "type": "password", "value": "${KC_USER_DEV_PASSWORD}", "temporary": true }
+      ]
+    },
+    {
+      "username": "viewer",
+      "email": "viewer@kube.lab",
+      "firstName": "Read",
+      "lastName": "Only",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["viewers"],
+      "credentials": [
+        { "type": "password", "value": "${KC_USER_VIEWER_PASSWORD}", "temporary": true }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "dex",
+      "name": "dex (fédération OIDC du cluster)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${DEX_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://dex.18-168-180-31.sslip.io/callback"],
+      "webOrigins": ["+"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}
