@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+# Authentification de l'API Kubernetes par jetons OIDC émis par dex
+# (lui-même fédéré à Keycloak). Les certificats clients (admin.conf)
+# restent valides : c'est l'accès "bris de glace".
+# Préfixe "oidc:" : un utilisateur OIDC ne peut pas usurper un compte
+# interne (ex. system:...). Le RBAC référence donc "oidc:<groupe>".
+apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+jwt:
+  - issuer:
+      url: {{ oidc_issuer_url }}
+      audiences:
+        - {{ oidc_client_id }}
+    claimMappings:
+      username:
+        claim: email
+        prefix: "oidc:"
+      groups:
+        claim: groups
+        prefix: "oidc:"
+    claimValidationRules:
+      - expression: "claims.email_verified == true"
+        message: "l'adresse e-mail doit être vérifiée"

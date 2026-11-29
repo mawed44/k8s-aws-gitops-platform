@@ -34,6 +34,15 @@ apiServer:
     # (seuls ports ouverts par le Security Group, comme KubeQuest2)
     - name: service-node-port-range
       value: "80-32767"
+    # Authentification OIDC (dex) via configuration structurée, rechargée à chaud
+    - name: authentication-config
+      value: /etc/kubernetes/auth/authentication-config.yaml
+  extraVolumes:
+    - name: auth-config
+      hostPath: /etc/kubernetes/auth
+      mountPath: /etc/kubernetes/auth
+      readOnly: true
+      pathType: DirectoryOrCreate
 # Métriques exposées sur l'IP du nœud pour Prometheus (réseau interne uniquement)
 controllerManager:
   extraArgs:

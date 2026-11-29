@@ -32,3 +32,9 @@ base_domain: "18-168-180-31.sslip.io"
 # ---------------------------------------------------------------------------
 gitops_repo_url: "https://github.com/mawed44/k8s-aws-gitops-platform.git"
 gitops_revision: main
+
+# ---------------------------------------------------------------------------
+# Authentification OIDC de l'API Kubernetes (dex -> Keycloak)
+# ---------------------------------------------------------------------------
+oidc_issuer_url: "https://dex.{{ base_domain }}"
+oidc_client_id: kubernetes

@@ -1,0 +1,38 @@
+---
+# ---------------------------------------------------------------------------
+# Met à jour la configuration du control plane d'un cluster EXISTANT
+# (ici : authentification OIDC de l'API server via dex).
+#   ansible-playbook playbooks/05-apiserver-oidc.yml
+# Réutilise le rôle kubeadm_init (idempotent : pas de nouvel init).
+# ---------------------------------------------------------------------------
+- name: Configurer l'authentification OIDC de l'API server
+  hosts: control_plane
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  become: true
+  gather_facts: false
+  roles:
+    - kubeadm_init
+
+  post_tasks:
+    - name: Vérifier que kube-1 joint l'émetteur OIDC (dex) via l'EIP
+      ansible.builtin.command: >-
+        curl -sf -o /dev/null -w "%{http_code}"
+        {{ oidc_issuer_url }}/.well-known/openid-configuration
+      register: dex_check
+      changed_when: false
+      retries: 5
+      delay: 5
+      until: dex_check.rc == 0
+
+    - name: Vérifier que l'API server utilise la configuration OIDC
+      ansible.builtin.shell: >-
+        grep -c "authentication-config" /etc/kubernetes/manifests/kube-apiserver.yaml
+      register: apiserver_flag
+      changed_when: false
+
+    - name: Résultat
+      ansible.builtin.debug:
+        msg:
+          - "dex joignable depuis kube-1 : HTTP {{ dex_check.stdout }}"
+          - "Option authentication-config présente : {{ apiserver_flag.stdout != '0' }}"

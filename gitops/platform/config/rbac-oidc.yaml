@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# RBAC Kubernetes des groupes Keycloak (jetons OIDC via dex, préfixe "oidc:")
+#   platform-admins -> cluster-admin (tout le cluster)
+#   developers      -> edit (créer/modifier les ressources applicatives,
+#                      sans RBAC ni quotas)  + lecture des nœuds
+#   viewers         -> view (lecture seule, sans les Secrets)
+# Les rôles "edit"/"view" sont des ClusterRoles natifs de Kubernetes.
+# ---------------------------------------------------------------------------
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-platform-admins
+subjects:
+  - kind: Group
+    name: "oidc:platform-admins"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-developers-edit
+subjects:
+  - kind: Group
+    name: "oidc:developers"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: edit
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-viewers-view
+subjects:
+  - kind: Group
+    name: "oidc:viewers"
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: "oidc:developers"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io
+---
+# Lecture des nœuds (non incluse dans "view") pour developers et viewers
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: oidc-node-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-node-reader
+subjects:
+  - kind: Group
+    name: "oidc:developers"
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: "oidc:viewers"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: oidc-node-reader
+  apiGroup: rbac.authorization.k8s.io
