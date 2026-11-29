@@ -49,12 +49,7 @@ variable "nodes" {
 }
 
 variable "instance_type" {
-  description = <<-EOT
-    Type d'instance des nœuds.
-    KubeQuest2 utilise t4g.medium (ARM, 2 vCPU / 4 Go), non éligible au plan gratuit AWS.
-    c7i-flex.large (x86, 2 vCPU / 4 Go) est éligible et offre la même mémoire.
-    Si la mémoire manque : m7i-flex.large (2 vCPU / 8 Go, éligible aussi).
-  EOT
+  description = "EC2 c7i-flex.large et non t4g.medium (ARM, 2 vCPU / 4 Go)"
   type        = string
   default     = "c7i-flex.large"
 }
