@@ -68,6 +68,15 @@ spec:
             admin:
               existingSecret: grafana-admin # compte local de secours
             envFromSecret: grafana-oidc # GRAFANA_CLIENT_SECRET
+            # Logs : Loki (55-loki.yaml), dans le même namespace
+            additionalDataSources:
+              - name: Loki
+                type: loki
+                uid: loki
+                access: proxy
+                url: http://loki.monitoring.svc:3100
+                jsonData:
+                  maxLines: 1000
             ingress:
               enabled: true
               ingressClassName: traefik
