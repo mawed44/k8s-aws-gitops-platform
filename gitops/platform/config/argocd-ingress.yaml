@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------------------
+# Accès public HTTPS à Argo CD : https://argocd.18-168-180-31.sslip.io
+# TLS terminé par Traefik, certificat Let's Encrypt géré par cert-manager.
+# (argocd-server tourne en mode "insecure" = HTTP derrière l'Ingress)
+# ---------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-server
+  namespace: argocd
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - argocd.18-168-180-31.sslip.io
+      secretName: argocd-server-tls
+  rules:
+    - host: argocd.18-168-180-31.sslip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 80
