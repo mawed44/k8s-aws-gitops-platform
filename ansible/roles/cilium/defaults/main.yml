@@ -1,0 +1,6 @@
+---
+# Helm (CLI) installé sur kube-1 pour poser les composants de base
+helm_version: "v4.1.4"
+
+# Version du chart Cilium figée (installée et validée le 2026-11-29)
+cilium_version: "1.20.5"

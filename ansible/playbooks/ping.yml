@@ -1,0 +1,22 @@
+---
+# Test de connectivité : Ansible -> SSM -> chaque nœud
+#   ansible-playbook playbooks/ping.yml
+- name: Vérifier l'accès aux nœuds via SSM
+  hosts: all
+  gather_facts: true
+
+  tasks:
+    - name: Ping Ansible
+      ansible.builtin.ping:
+
+    - name: Afficher les infos du nœud
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }} | {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          | {{ ansible_facts['architecture'] }} | IP privée {{ node_ip }}
+          | {{ ansible_facts['processor_vcpus'] }} vCPU / {{ ansible_facts['memtotal_mb'] }} Mo
+          | groupes {{ group_names | join(',') }}
+
+    - name: Vérifier que l'EFS est monté
+      ansible.builtin.command: findmnt /mnt/efs
+      changed_when: false

@@ -1,0 +1,53 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle containerd : runtime de conteneurs (CRI) utilisé par le kubelet
+# ---------------------------------------------------------------------------
+
+- name: Installer containerd (dépôt Amazon Linux 2023)
+  ansible.builtin.dnf:
+    name: containerd
+    state: present
+
+- name: Créer le dossier de configuration
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    mode: "0755"
+
+- name: Vérifier si une configuration existe déjà
+  ansible.builtin.stat:
+    path: /etc/containerd/config.toml
+  register: containerd_config
+
+- name: Générer la configuration par défaut
+  ansible.builtin.shell: containerd config default > /etc/containerd/config.toml
+  when: not containerd_config.stat.exists
+  changed_when: true
+  notify: Redémarrer containerd
+
+# Le kubelet utilise le driver cgroup "systemd" : containerd doit faire de même,
+# sinon les pods redémarrent en boucle.
+- name: Utiliser le driver cgroup systemd
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+  notify: Redémarrer containerd
+
+- name: Démarrer et activer containerd
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: started
+    enabled: true
+
+- name: Appliquer la nouvelle configuration avant de continuer
+  ansible.builtin.meta: flush_handlers
+
+- name: Configurer crictl pour containerd
+  ansible.builtin.copy:
+    dest: /etc/crictl.yaml
+    content: |
+      runtime-endpoint: unix:///run/containerd/containerd.sock
+      image-endpoint: unix:///run/containerd/containerd.sock
+      timeout: 10
+    mode: "0644"

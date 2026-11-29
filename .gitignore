@@ -39,3 +39,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Collections Ansible téléchargées (ansible-galaxy)
+ansible/collections/

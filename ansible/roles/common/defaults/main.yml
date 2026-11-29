@@ -1,0 +1,8 @@
+---
+sysctl_params:
+  net.bridge.bridge-nf-call-iptables: 1
+  net.bridge.bridge-nf-call-ip6tables: 1
+  net.ipv4.ip_forward: 1
+  # Valeurs plus confortables pour Prometheus, Loki, Alloy (inotify)
+  fs.inotify.max_user_instances: 512
+  fs.inotify.max_user_watches: 524288

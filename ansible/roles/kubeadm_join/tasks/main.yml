@@ -1,0 +1,18 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle kubeadm_join : ajout des workers au cluster
+# Idempotent : un nœud déjà joint (kubelet.conf présent) est ignoré.
+# ---------------------------------------------------------------------------
+
+- name: Vérifier si le nœud a déjà rejoint le cluster
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubelet_conf
+
+- name: Rejoindre le cluster (kubeadm join)
+  ansible.builtin.command: >-
+    {{ hostvars[groups['control_plane'][0]]['kubeadm_join_command'] }}
+    --node-name {{ inventory_hostname }}
+  when: not kubelet_conf.stat.exists
+  changed_when: true
+  no_log: true # la commande contient le jeton

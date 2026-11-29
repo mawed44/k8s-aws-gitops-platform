@@ -1,0 +1,75 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle kubeadm_init : création du control plane sur kube-1
+# Idempotent : si le cluster existe déjà (admin.conf présent), on ne refait pas init.
+# ---------------------------------------------------------------------------
+
+- name: Vérifier si le cluster est déjà initialisé
+  ansible.builtin.stat:
+    path: /etc/kubernetes/admin.conf
+  register: admin_conf
+
+- name: Lire la version exacte de kubeadm installée
+  ansible.builtin.command: kubeadm version -o short
+  register: kubeadm_version_out
+  changed_when: false
+
+- name: Retenir la version
+  ansible.builtin.set_fact:
+    kubeadm_k8s_version: "{{ kubeadm_version_out.stdout }}"
+
+- name: Déposer la configuration kubeadm
+  ansible.builtin.template:
+    src: kubeadm-config.yaml.j2
+    dest: /etc/kubernetes/kubeadm-config.yaml
+    mode: "0600"
+
+- name: Initialiser le control plane (kubeadm init)
+  ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm-config.yaml
+  when: not admin_conf.stat.exists
+  register: kubeadm_init
+  changed_when: true
+
+- name: Créer le dossier kubectl de root
+  ansible.builtin.file:
+    path: /root/.kube
+    state: directory
+    mode: "0700"
+
+- name: Configurer kubectl pour root (sudo -i puis kubectl)
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /root/.kube/config
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Attendre que l'API server réponde
+  ansible.builtin.command: kubectl get --raw=/readyz
+  register: api_ready
+  until: api_ready.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false
+
+# Le sujet impose kube-1 = control plane + worker : on retire le taint NoSchedule
+- name: Autoriser les pods applicatifs sur le control plane
+  ansible.builtin.command: >-
+    kubectl taint nodes {{ inventory_hostname }}
+    node-role.kubernetes.io/control-plane:NoSchedule-
+  register: untaint
+  changed_when: untaint.rc == 0
+  failed_when: untaint.rc != 0 and 'not found' not in untaint.stderr
+
+# Jeton de jonction (valable 24h), généré à chaque exécution
+- name: Générer la commande de jonction des workers
+  ansible.builtin.command: kubeadm token create --print-join-command --ttl 1h
+  register: join_command_out
+  changed_when: false
+  no_log: true # contient un secret
+
+- name: Partager la commande de jonction avec les workers
+  ansible.builtin.set_fact:
+    kubeadm_join_command: "{{ join_command_out.stdout }}"
+  no_log: true

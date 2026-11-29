@@ -1,0 +1,7 @@
+---
+- name: Redémarrer kubelet
+  ansible.builtin.systemd_service:
+    name: kubelet
+    state: restarted
+  # Avant kubeadm init/join, le kubelet n'a pas de config : un échec est normal
+  failed_when: false

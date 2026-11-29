@@ -1,0 +1,45 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle kube_packages : kubeadm, kubelet, kubectl depuis le dépôt officiel
+# La version est FIGÉE (exclude) : une mise à jour système ne doit jamais
+# changer la version de Kubernetes. Les montées de version passent par
+# kubeadm upgrade (procédure documentée).
+# ---------------------------------------------------------------------------
+
+- name: Ajouter le dépôt officiel Kubernetes v{{ kubernetes_version }}
+  ansible.builtin.yum_repository:
+    name: kubernetes
+    description: Kubernetes v{{ kubernetes_version }}
+    baseurl: "https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/rpm/"
+    gpgcheck: true
+    gpgkey: "https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_version }}/rpm/repodata/repomd.xml.key"
+    exclude:
+      - kubelet
+      - kubeadm
+      - kubectl
+      - cri-tools
+      - kubernetes-cni
+
+- name: Installer kubelet, kubeadm, kubectl
+  ansible.builtin.dnf:
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
+      - cri-tools
+    state: present
+    disable_excludes: kubernetes
+
+# Le kubelet doit annoncer l'IP PRIVÉE (stable) du nœud, pas l'IP publique
+- name: Fixer l'IP du nœud pour le kubelet
+  ansible.builtin.copy:
+    dest: /etc/sysconfig/kubelet
+    content: |
+      KUBELET_EXTRA_ARGS=--node-ip={{ node_ip }}
+    mode: "0644"
+  notify: Redémarrer kubelet
+
+- name: Activer le kubelet (il attendra kubeadm init/join pour démarrer vraiment)
+  ansible.builtin.systemd_service:
+    name: kubelet
+    enabled: true

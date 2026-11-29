@@ -1,0 +1,40 @@
+---
+# ---------------------------------------------------------------------------
+# Étape 2 du cluster : kubeadm init (kube-1), join (workers), CNI Cilium
+#   ansible-playbook playbooks/02-create-cluster.yml
+# Idempotent : relançable sans recréer le cluster.
+# ---------------------------------------------------------------------------
+- name: Créer le control plane
+  hosts: control_plane
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  become: true
+  gather_facts: false
+  roles:
+    - kubeadm_init
+
+- name: Joindre les workers
+  hosts: workers
+  become: true
+  gather_facts: false
+  roles:
+    - kubeadm_join
+
+- name: Installer le réseau des pods et vérifier le cluster
+  hosts: control_plane
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  become: true
+  gather_facts: false
+  roles:
+    - cilium
+
+  post_tasks:
+    - name: État des nœuds
+      ansible.builtin.command: kubectl get nodes -o wide
+      register: nodes
+      changed_when: false
+
+    - name: Afficher les nœuds
+      ansible.builtin.debug:
+        msg: "{{ nodes.stdout_lines }}"

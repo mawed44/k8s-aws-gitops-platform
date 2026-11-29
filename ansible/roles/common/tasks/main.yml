@@ -1,0 +1,64 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle common : prérequis système de Kubernetes (doc officielle kubeadm)
+# ---------------------------------------------------------------------------
+
+- name: Installer les outils système requis par kubeadm / kube-proxy / CNI
+  ansible.builtin.dnf:
+    name:
+      - iproute-tc      # tc : utilisé par le CNI
+      - conntrack-tools # conntrack : requis par kube-proxy
+      - socat           # port-forward kubectl
+      - ethtool
+      - jq
+      - tar
+    state: present
+
+# --- Swap : le kubelet refuse de démarrer si le swap est actif ---
+- name: Désactiver le swap immédiatement
+  ansible.builtin.command: swapoff -a
+  when: ansible_facts['swaptotal_mb'] | int > 0
+  changed_when: true
+
+- name: Désactiver le swap au redémarrage (fstab)
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([^#].*\sswap\s.*)$'
+    replace: '# \1'
+
+# --- Modules noyau pour le réseau des conteneurs ---
+- name: Charger les modules noyau au démarrage
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/kubernetes.conf
+    content: |
+      overlay
+      br_netfilter
+    mode: "0644"
+
+- name: Charger les modules noyau maintenant
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - overlay
+    - br_netfilter
+
+# --- Paramètres réseau du noyau ---
+- name: Activer le routage IP et le filtrage des bridges
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-kubernetes.conf
+    state: present
+    reload: true
+  loop: "{{ sysctl_params | dict2items }}"
+
+# --- Résolution des noms entre nœuds (IP privées stables) ---
+- name: Déclarer tous les nœuds dans /etc/hosts
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE - noeuds Kubernetes"
+    block: |
+      {% for host in groups['all'] | sort %}
+      {{ hostvars[host]['node_ip'] }} {{ host }}
+      {% endfor %}

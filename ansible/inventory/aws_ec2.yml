@@ -1,0 +1,33 @@
+---
+# ---------------------------------------------------------------------------
+# Inventaire DYNAMIQUE : Ansible interroge l'API EC2 pour trouver les nœuds.
+# Aucune IP n'est écrite en dur : les workers changent d'IP publique chaque
+# jour, mais leur tag "Name" et leur instance-id restent stables.
+#   Tester : ansible-inventory --graph
+# ---------------------------------------------------------------------------
+plugin: amazon.aws.aws_ec2
+
+profile: kube
+regions:
+  - eu-west-2
+
+# Uniquement les nœuds de CE projet, et seulement s'ils sont démarrés
+filters:
+  tag:Project: kube
+  tag:Environment: lab
+  instance-state-name: running
+
+# Le nom d'hôte Ansible = tag Name (kube-1, kube-2, kube-3)
+hostnames:
+  - tag:Name
+
+compose:
+  # La connexion SSM cible l'instance-id, pas une IP
+  ansible_host: instance_id
+  # IP privée stable, utilisée par kubeadm
+  node_ip: private_ip_address
+
+# Groupes construits à partir du tag Role posé par Terraform
+groups:
+  control_plane: ec2_tags.Role == 'control-plane'
+  workers: ec2_tags.Role == 'worker'

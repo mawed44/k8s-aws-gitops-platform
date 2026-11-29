@@ -1,0 +1,65 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle cilium : réseau des pods (CNI)
+# Choix : Cilium (eBPF) pour les NetworkPolicies et la visibilité réseau (Hubble).
+# kube-proxy est conservé (configuration standard kubeadm, plus simple à expliquer).
+# ---------------------------------------------------------------------------
+
+- name: Vérifier si Helm est installé
+  ansible.builtin.stat:
+    path: /usr/local/bin/helm
+  register: helm_bin
+
+- name: Installer Helm {{ helm_version }}
+  when: not helm_bin.stat.exists
+  block:
+    - name: Créer un dossier temporaire
+      ansible.builtin.file:
+        path: /tmp/helm-dist
+        state: directory
+        mode: "0755"
+
+    - name: Télécharger et extraire Helm
+      ansible.builtin.unarchive:
+        src: "https://get.helm.sh/helm-{{ helm_version }}-linux-amd64.tar.gz"
+        dest: /tmp/helm-dist
+        remote_src: true
+
+    - name: Installer le binaire helm
+      ansible.builtin.copy:
+        src: /tmp/helm-dist/linux-amd64/helm
+        dest: /usr/local/bin/helm
+        remote_src: true
+        mode: "0755"
+
+- name: Ajouter le dépôt Helm Cilium
+  ansible.builtin.command: /usr/local/bin/helm repo add cilium https://helm.cilium.io --force-update
+  changed_when: false
+
+- name: Installer / mettre à jour Cilium
+  ansible.builtin.command: >-
+    /usr/local/bin/helm upgrade --install cilium cilium/cilium
+    --namespace kube-system
+    {{ '--version ' + cilium_version if cilium_version else '' }}
+    --set ipam.mode=kubernetes
+    --set kubeProxyReplacement=false
+    --set operator.replicas=1
+    --set hubble.enabled=true
+    --set hubble.relay.enabled=false
+    --set hubble.ui.enabled=false
+    --wait --timeout 10m
+  register: cilium_install
+  changed_when: "'has been upgraded' in cilium_install.stdout or 'STATUS: deployed' in cilium_install.stdout"
+
+- name: Attendre que tous les nœuds soient Ready
+  ansible.builtin.command: kubectl wait --for=condition=Ready nodes --all --timeout=600s
+  changed_when: false
+
+- name: Version de Cilium installée
+  ansible.builtin.shell: /usr/local/bin/helm list -n kube-system -f '^cilium$' -o json | jq -r '.[0].chart'
+  register: cilium_chart
+  changed_when: false
+
+- name: Afficher la version (à figer dans cilium_version)
+  ansible.builtin.debug:
+    msg: "Chart installé : {{ cilium_chart.stdout }}"

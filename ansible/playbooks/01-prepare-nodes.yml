@@ -1,0 +1,28 @@
+---
+# ---------------------------------------------------------------------------
+# Étape 1 du cluster : préparer TOUS les nœuds (système, containerd, kubeadm)
+#   ansible-playbook playbooks/01-prepare-nodes.yml
+# Idempotent : peut être relancé sans risque.
+# ---------------------------------------------------------------------------
+- name: Préparer les nœuds Kubernetes
+  hosts: all
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
+    - containerd
+    - kube_packages
+
+  post_tasks:
+    - name: Versions installées
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - kubeadm version -o short
+        - containerd --version
+      register: versions
+      changed_when: false
+
+    - name: Afficher les versions
+      ansible.builtin.debug:
+        msg: "{{ versions.results | map(attribute='stdout') | list }}"

@@ -1,0 +1,9 @@
+---
+# Collections Ansible nécessaires
+#   ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: amazon.aws        # inventaire dynamique EC2 (aws_ec2)
+  - name: community.aws     # connexion via SSM Session Manager (aws_ssm)
+  - name: ansible.posix     # sysctl, mount...
+  - name: community.general
+  - name: kubernetes.core   # déploiements Helm / manifests (phase 3)

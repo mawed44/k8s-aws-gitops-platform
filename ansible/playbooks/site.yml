@@ -1,0 +1,10 @@
+---
+# ---------------------------------------------------------------------------
+# Provisionnement COMPLET du cluster, de zéro, en une commande :
+#   ansible-playbook playbooks/site.yml
+# ---------------------------------------------------------------------------
+- name: Préparer les nœuds
+  ansible.builtin.import_playbook: 01-prepare-nodes.yml
+
+- name: Créer le cluster
+  ansible.builtin.import_playbook: 02-create-cluster.yml

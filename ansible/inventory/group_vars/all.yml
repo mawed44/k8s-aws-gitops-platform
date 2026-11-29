@@ -1,0 +1,28 @@
+---
+# ---------------------------------------------------------------------------
+# Connexion à TOUS les nœuds via AWS SSM Session Manager (pas de SSH).
+# Ansible dépose ses fichiers temporaires dans un bucket S3 (créé par
+# Terraform, module security) que l'instance récupère ensuite.
+# ---------------------------------------------------------------------------
+ansible_connection: community.aws.aws_ssm
+ansible_aws_ssm_profile: kube
+ansible_aws_ssm_region: eu-west-2
+ansible_aws_ssm_bucket_name: kube-lab-ansible-ssm-195915447896-eu-west-2
+# Adressage "virtual-host" : évite les redirections S3 hors us-east-1
+ansible_aws_ssm_s3_addressing_style: virtual
+
+ansible_python_interpreter: /usr/bin/python3
+
+# ---------------------------------------------------------------------------
+# Kubernetes
+# ---------------------------------------------------------------------------
+# Version mineure installée (dépôt officiel pkgs.k8s.io)
+kubernetes_version: "1.36"
+
+# Réseaux internes du cluster (ne doivent PAS chevaucher le VPC 10.0.0.0/16)
+pod_network_cidr: "10.244.0.0/16"
+service_cidr: "10.96.0.0/12"
+
+# Point d'entrée public (Elastic IP de kube-1, sortie Terraform kube1_public_ip)
+public_entrypoint_ip: "18.168.180.31"
+base_domain: "18-168-180-31.sslip.io"
