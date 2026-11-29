@@ -1,0 +1,4 @@
+---
+# Version du chart argo/argo-cd. Vide = dernière stable (à figer ensuite).
+argocd_chart_version: ""
+argocd_namespace: argocd

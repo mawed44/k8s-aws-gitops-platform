@@ -26,3 +26,9 @@ service_cidr: "10.96.0.0/12"
 # Point d'entrée public (Elastic IP de kube-1, sortie Terraform kube1_public_ip)
 public_entrypoint_ip: "18.168.180.31"
 base_domain: "18-168-180-31.sslip.io"
+
+# ---------------------------------------------------------------------------
+# GitOps (Argo CD) : dépôt surveillé par l'application racine "root"
+# ---------------------------------------------------------------------------
+gitops_repo_url: "https://github.com/mawed44/k8s-aws-gitops-platform.git"
+gitops_revision: main

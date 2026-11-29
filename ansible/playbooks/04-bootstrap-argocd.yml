@@ -1,0 +1,14 @@
+---
+# ---------------------------------------------------------------------------
+# Amorçage GitOps : installe Argo CD puis l'application racine "root"
+#   ansible-playbook playbooks/04-bootstrap-argocd.yml
+# Idempotent (helm upgrade --install, kubectl apply).
+# ---------------------------------------------------------------------------
+- name: Installer Argo CD et l'application racine
+  hosts: control_plane
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  become: true
+  gather_facts: false
+  roles:
+    - argocd

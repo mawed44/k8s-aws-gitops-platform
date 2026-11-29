@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# Projet Argo CD "platform" : regroupe les briques d'infrastructure
+# (Traefik, cert-manager, monitoring...). Limite les sources autorisées
+# au dépôt d'infra et aux dépôts de charts Helm officiels.
+# ---------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Briques d'infrastructure du cluster (gérées par l'équipe plateforme)
+  sourceRepos:
+    - https://github.com/mawed44/k8s-aws-gitops-platform.git
+    - https://traefik.github.io/charts
+    - https://charts.jetstack.io
+    - https://bitnami-labs.github.io/sealed-secrets
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://kubernetes-sigs.github.io/headlamp/
+    - https://raw.githubusercontent.com/kubernetes-csi/csi-driver-nfs/master/charts
+    - https://charts.dexidp.io
+    - https://argoproj.github.io/argo-helm
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  # Briques d'infra : elles créent des CRD, ClusterRoles, webhooks...
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"

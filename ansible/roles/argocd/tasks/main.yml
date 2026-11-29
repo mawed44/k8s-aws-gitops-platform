@@ -1,0 +1,47 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle argocd : amorçage GitOps (seule installation "manuelle" de la plateforme)
+# Ensuite, TOUT le reste est déployé par Argo CD depuis Git (gitops/apps).
+# ---------------------------------------------------------------------------
+
+- name: Ajouter le dépôt Helm Argo
+  ansible.builtin.command: /usr/local/bin/helm repo add argo https://argoproj.github.io/argo-helm --force-update
+  changed_when: false
+
+- name: Déposer les valeurs Helm d'Argo CD
+  ansible.builtin.template:
+    src: argocd-values.yaml.j2
+    dest: /etc/kubernetes/argocd-values.yaml
+    mode: "0600"
+
+- name: Installer / mettre à jour Argo CD
+  ansible.builtin.command: >-
+    /usr/local/bin/helm upgrade --install argocd argo/argo-cd
+    --namespace {{ argocd_namespace }} --create-namespace
+    {{ '--version ' + argocd_chart_version if argocd_chart_version else '' }}
+    --values /etc/kubernetes/argocd-values.yaml
+    --wait --timeout 10m
+  register: argocd_install
+  changed_when: true
+
+- name: Déposer l'application racine (app-of-apps)
+  ansible.builtin.template:
+    src: root-app.yaml.j2
+    dest: /etc/kubernetes/argocd-root-app.yaml
+    mode: "0600"
+
+- name: Appliquer l'application racine
+  ansible.builtin.command: kubectl apply -f /etc/kubernetes/argocd-root-app.yaml
+  register: root_apply
+  changed_when: "'unchanged' not in root_apply.stdout"
+
+- name: Version d'Argo CD installée
+  ansible.builtin.shell: >-
+    /usr/local/bin/helm list -n {{ argocd_namespace }} -f '^argocd$' -o json
+    | jq -r '.[0].chart + " (app " + .[0].app_version + ")"'
+  register: argocd_chart
+  changed_when: false
+
+- name: Afficher la version (à figer dans argocd_chart_version)
+  ansible.builtin.debug:
+    msg: "Chart installé : {{ argocd_chart.stdout }}"
