@@ -1,0 +1,41 @@
+# --- Terraform ---
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# Les variables locales peuvent contenir des valeurs sensibles
+*.tfvars
+!*.tfvars.example
+
+# --- Ansible ---
+*.retry
+ansible/.vault_pass*
+ansible/**/kubeconfig*
+ansible/artifacts/
+
+# --- Kubernetes / secrets ---
+*.kubeconfig
+kubeconfig*
+*.pem
+*.key
+*credentials*.csv
+.env
+.env.*
+# Clé maîtresse Sealed Secrets : ne JAMAIS la committer
+sealed-secrets-master*.yaml
+
+# --- OS / éditeurs ---
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
