@@ -17,7 +17,7 @@ spec:
     - https://github.com/mawed44/k8s-aws-gitops-platform.git
     - https://traefik.github.io/charts
     - https://charts.jetstack.io
-    - https://bitnami-labs.github.io/sealed-secrets
+    - https://bitnami.github.io/sealed-secrets
     - https://prometheus-community.github.io/helm-charts
     - https://grafana.github.io/helm-charts
     - https://kubernetes-sigs.github.io/headlamp/

@@ -1,0 +1,3 @@
+# Scripts shell exécutés sous Linux/WSL : fins de ligne LF obligatoires
+*.sh text eol=lf
+*.j2 text eol=lf
