@@ -9,8 +9,12 @@ kind: AuthenticationConfiguration
 jwt:
   - issuer:
       url: {{ oidc_issuer_url }}
+      # Jetons acceptés : kubectl (kubelogin) et Headlamp, qui transmet le
+      # jeton de l'utilisateur à l'API server
       audiences:
         - {{ oidc_client_id }}
+        - headlamp
+      audienceMatchPolicy: MatchAny
     claimMappings:
       username:
         claim: email
