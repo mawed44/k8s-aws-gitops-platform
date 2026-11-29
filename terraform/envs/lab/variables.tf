@@ -49,7 +49,11 @@ variable "nodes" {
 }
 
 variable "instance_type" {
-  description = "EC2 c7i-flex.large et non t4g.medium (ARM, 2 vCPU / 4 Go)"
+  # KubeQuest2 utilise t4g.medium (ARM, 2 vCPU / 4 Go), non éligible au plan
+  # gratuit AWS. c7i-flex.large (4 Go) s'est révélé trop juste une fois la
+  # plateforme complète installée (~70 % de RAM) : m7i-flex.large = 2 vCPU / 8 Go,
+  # éligible au plan gratuit. Changement de type = arrêt/redémarrage de l'instance.
+  description = "Type d'instance EC2 des nœuds (2 vCPU / 8 Go, x86_64)"
   type        = string
-  default     = "c7i-flex.large"
+  default     = "m7i-flex.large"
 }
