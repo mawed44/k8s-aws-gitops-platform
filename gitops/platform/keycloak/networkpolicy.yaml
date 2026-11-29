@@ -1,0 +1,51 @@
+# ---------------------------------------------------------------------------
+# NetworkPolicies du namespace keycloak (appliquées par Cilium)
+#  - PostgreSQL : joignable UNIQUEMENT par Keycloak, sur 5432
+#  - Keycloak   : HTTP 8080 depuis Traefik (Ingress) uniquement,
+#                 9000 (health/metrics) depuis le namespace monitoring
+# Les sondes du kubelet (trafic depuis le nœud) restent autorisées par Cilium.
+# ---------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-keycloak-only
+  namespace: keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-from-ingress-and-monitoring
+  namespace: keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9000
