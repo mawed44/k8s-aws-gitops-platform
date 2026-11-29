@@ -1,4 +1,4 @@
 ---
-# Version du chart argo/argo-cd. Vide = dernière stable (à figer ensuite).
-argocd_chart_version: ""
+# Version du chart argo/argo-cd figée (app v3.6.3, validée le 2026-11-29)
+argocd_chart_version: "10.20.0"
 argocd_namespace: argocd

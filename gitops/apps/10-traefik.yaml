@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# Traefik : Ingress controller, point d'entrée HTTP(S) unique du cluster.
+# Exposé en NodePort 80/443 (plage NodePort élargie dans kubeadm) car le
+# Security Group n'ouvre que 80/443 et il n'y a pas de LoadBalancer AWS.
+#   Internet -> EIP kube-1 :80/:443 -> Service NodePort -> pods Traefik
+# DaemonSet + externalTrafficPolicy=Local : un Traefik sur chaque nœud (dont
+# kube-1 qui porte l'EIP) et l'IP réelle du client est conservée
+# (utile pour les logs et le rate limiting de l'application).
+# ---------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: "*" # dernière stable, à figer après la 1re synchro
+    helm:
+      valuesObject:
+        deployment:
+          kind: DaemonSet
+        updateStrategy:
+          type: RollingUpdate
+          rollingUpdate:
+            maxUnavailable: 1
+            maxSurge: 0
+        ingressClass:
+          enabled: true
+          isDefaultClass: true
+        service:
+          type: NodePort
+          spec:
+            externalTrafficPolicy: Local
+        ports:
+          web:
+            nodePort: 80
+          websecure:
+            nodePort: 443
+        providers:
+          kubernetesIngress:
+            publishedService:
+              enabled: false
+        logs:
+          access:
+            enabled: true
+        resources:
+          requests: { cpu: 50m, memory: 64Mi }
+          limits: { memory: 256Mi }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # CRD volumineuses
