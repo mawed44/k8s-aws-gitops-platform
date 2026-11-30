@@ -304,6 +304,21 @@ Argo CD / Grafana / Headlamp / kubectl ──► dex ──► Keycloak (comptes
 - **Limite assumée :** Prometheus déconseille NFS pour ses données. On l'accepte pour
   un lab ; en production, on utiliserait un disque EBS.
 
+### Alertes : Alertmanager → Discord
+- **Rôle :** prévenir l'équipe en dehors des tableaux de bord.
+- **Pourquoi Discord :**
+  - gratuit, se met en place en une minute (un webhook), visible sur mobile ;
+  - pris en charge nativement par Alertmanager (`discord_configs`).
+- **Écartés :**
+  - e-mail : il faut un compte SMTP et un mot de passe d'application ;
+  - Slack : plus de configuration pour le même résultat.
+- **Sécurité :** l'URL du webhook est chiffrée (Sealed Secrets) et lue depuis un
+  fichier monté (`webhook_url_file`) : elle n'apparaît ni dans Git ni dans la
+  configuration.
+- **Règles :** 8 alertes propres à la plateforme (Traefik, Keycloak, Argo CD,
+  certificats), en plus de celles du chart. Détails dans
+  [monitoring-alertes.md](monitoring-alertes.md).
+
 ### Loki + Alloy (logs)
 - **Loki :**
   - stocke les logs et les indexe seulement par labels (namespace, pod...), ce qui
