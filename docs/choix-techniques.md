@@ -53,6 +53,13 @@ qui sont figées dans le dépôt.
   - aucune clé SSH n'est à gérer ;
   - les accès sont tracés par IAM.
 - Ansible utilise aussi SSM (connexion `aws_ssm`).
+- **Réglages :**
+  - fermeture après **60 minutes d'inactivité** au lieu de 20, le maximum
+    accepté par AWS. Ce délai est défini dans Terraform (document
+    `SSM-SessionManagerRunShell`) ;
+  - côté Ansible, une seule commande peut durer jusqu'à 15 minutes
+    (`ansible_aws_ssm_timeout`), ce qui laisse le temps à `kubeadm reset` ou
+    à `helm --wait` de se terminer.
 
 ### EFS pour le stockage persistant
 - **Rôle :** un disque réseau (NFS) partagé par les 3 nœuds.

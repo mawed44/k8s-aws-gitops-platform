@@ -19,3 +19,14 @@ variable "public_ingress_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0"]
 }
+
+variable "ssm_idle_session_timeout" {
+  description = "Minutes d'inactivité avant fermeture d'une session SSM (1 à 60, défaut AWS : 20)"
+  type        = number
+  default     = 60
+
+  validation {
+    condition     = var.ssm_idle_session_timeout >= 1 && var.ssm_idle_session_timeout <= 60
+    error_message = "AWS accepte de 1 à 60 minutes."
+  }
+}

@@ -148,3 +148,41 @@ resource "aws_s3_bucket_lifecycle_configuration" "ansible_transfer" {
     }
   }
 }
+
+# ---------------------------------------------------------------------------
+# 4. Préférences Session Manager (valables pour tout le compte, dans la région)
+#    Par défaut, AWS coupe une session SSM après 20 min sans activité : le
+#    tunnel vers l'API Kubernetes (scripts/k8s-tunnel.sh) tombait souvent.
+#    On passe au maximum autorisé (60 min). Ces préférences sont stockées
+#    dans le document "SSM-SessionManagerRunShell".
+#    Si ce document existe déjà (préférences déjà ouvertes dans la console) :
+#    terraform import module.security.aws_ssm_document.session_preferences SSM-SessionManagerRunShell
+# ---------------------------------------------------------------------------
+resource "aws_ssm_document" "session_preferences" {
+  name            = "SSM-SessionManagerRunShell"
+  document_type   = "Session"
+  document_format = "JSON"
+
+  content = jsonencode({
+    schemaVersion = "1.0"
+    description   = "Préférences Session Manager du projet ${var.name}"
+    sessionType   = "Standard_Stream"
+    inputs = {
+      idleSessionTimeout          = tostring(var.ssm_idle_session_timeout)
+      maxSessionDuration          = ""
+      runAsEnabled                = false
+      runAsDefaultUser            = ""
+      s3BucketName                = ""
+      s3KeyPrefix                 = ""
+      s3EncryptionEnabled         = true
+      cloudWatchLogGroupName      = ""
+      cloudWatchEncryptionEnabled = true
+      cloudWatchStreamingEnabled  = false
+      kmsKeyId                    = ""
+      shellProfile = {
+        linux   = ""
+        windows = ""
+      }
+    }
+  })
+}
