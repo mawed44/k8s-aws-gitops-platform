@@ -35,7 +35,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Exposition (Ingress / Gateway API) | ✅ | **Traefik** (Ingress Kubernetes standard) |
 | Dashboard | ✅ | **Headlamp** (connexion OIDC, droits de l'utilisateur connecté) |
 | Monitoring : collecte, visualisation | ✅ | **kube-prometheus-stack** (Prometheus, Grafana) |
-| Monitoring : **alertes** | 🟡 | Alertmanager → **Discord** (webhook chiffré), 8 règles propres au projet, ServiceMonitors Argo CD / cert-manager / Traefik / Keycloak. Configuré ; **test Discord à valider** (`scripts/test-alert.sh`). Voir [monitoring-alertes.md](monitoring-alertes.md) |
+| Monitoring : **alertes** | ✅ | Alertmanager → **Discord** (webhook chiffré), 8 règles propres au projet, ServiceMonitors Argo CD / cert-manager / Traefik / Keycloak. Testé le 30/11/2026 (`scripts/test-alert.sh` → message reçu sur Discord). Voir [monitoring-alertes.md](monitoring-alertes.md) |
 | Logs | ✅ | **Loki** (stockage) + **Alloy** (collecte sur chaque nœud), consultables dans Grafana |
 | Dépôt GitOps + opérateur | ✅ | **Argo CD** (app-of-apps, auto-géré) |
 | Manifestes réutilisables en **kustomize** | ✅ | `gitops/components/` (bases kustomize + valeurs Helm génériques) et `gitops/envs/lab/` (overlays). Domaine, IP et EFS uniquement dans `envs/lab/`. Migration vérifiée : rendu Helm **identique à l'octet** pour les 11 charts. Voir [gitops/README.md](../gitops/README.md) |
@@ -104,7 +104,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 
 1. ✅ Reconstruction complète testée et chronométrée.
 2. ✅ Structure kustomize `components/` (réutilisable) + `envs/lab/` (overlays).
-3. 🟡 Alertes Discord, règles du projet et ServiceMonitors : configurés, test à valider.
+3. ✅ Alertes Discord, règles du projet et ServiceMonitors (testé).
 4. ⏳ CronJob de sauvegarde d'etcd.
 5. ⏳ Compléter les limits ; politique « registre autorisé » pour l'application.
 6. ⏳ Bonus : kube-rbac-proxy, `default-deny`, scan des charts, documentation de mise à jour.

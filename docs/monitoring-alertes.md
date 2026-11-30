@@ -107,6 +107,12 @@ n'apparaît donc jamais en clair dans Git :
 1. Après environ 30 secondes, un message **FIRING** `TestAlerteKubeLab` arrive sur Discord.
 2. Quelques minutes après la fin de l'alerte, un message **RESOLVED** arrive.
 
+> **Déduplication :** relancer le script pendant que l'alerte est active
+> n'envoie **pas** de second message. Mêmes labels = même alerte : Alertmanager
+> la prolonge sans renotifier, ce qui évite d'être inondé pendant une panne.
+> Attendre le message RESOLVED avant de refaire un test. *Testé le 30/11/2026 :
+> message FIRING reçu sur Discord.*
+
 Autres démonstrations possibles :
 
 - **Logs :** Grafana → *Explore* → source **Loki** → requête
