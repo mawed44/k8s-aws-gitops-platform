@@ -51,7 +51,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Labels recommandés (`app.kubernetes.io/*`) | 🟡 | Sur les manifestes du projet ; contrôlés par une politique d'admission (`require-app-label`) |
 | Redondance (réplicas, anti-affinité) | 👥 | Partie application |
 | Persistance de la base de données | ✅ / 👥 | Infra prête (EFS) ; base de l'application : 👥 |
-| **CronJob** utile | 🟡 | **Sauvegarde d'etcd** 2 fois par jour : snapshot vérifié, compressé, 7 jours conservés sur l'EFS (`efs-retain`), alerte Discord si aucun succès depuis 36 h. Déploiement et premier job **à valider**. Voir [sauvegarde-etcd.md](sauvegarde-etcd.md). Dump de la base de l'app : 👥 |
+| **CronJob** utile | ✅ | **Sauvegarde d'etcd** 2 fois par jour : snapshot vérifié, compressé (≈ 9 Mo), 7 jours conservés sur l'EFS (`efs-retain`), alerte Discord si aucun succès depuis 36 h. Testé le 30/11/2026. Restauration documentée, à répéter. Voir [sauvegarde-etcd.md](sauvegarde-etcd.md). Dump de la base de l'app : 👥 |
 | HTTPS partout | ✅ | cert-manager + Let's Encrypt, redirection HTTP → HTTPS |
 | Registre privé authentifié | 👥 | Image de l'application ; une politique « registre autorisé » sera ajoutée côté infra |
 
@@ -106,6 +106,6 @@ application (dépôt séparé, prise en charge par un coéquipier)
 1. ✅ Reconstruction complète testée et chronométrée.
 2. ✅ Structure kustomize `components/` (réutilisable) + `envs/lab/` (overlays).
 3. ✅ Alertes Discord, règles du projet et ServiceMonitors (testé).
-4. 🟡 CronJob de sauvegarde d'etcd : écrit, premier job à valider.
+4. ✅ CronJob de sauvegarde d'etcd (testé) ; répéter une fois la restauration avant la soutenance.
 5. ⏳ Compléter les limits ; politique « registre autorisé » pour l'application.
 6. ⏳ Bonus : kube-rbac-proxy, `default-deny`, scan des charts, documentation de mise à jour.

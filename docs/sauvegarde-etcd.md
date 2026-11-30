@@ -39,7 +39,7 @@ CronJob etcd-backup (12h30 et 20h30, heure de Paris) ─► Pod sur kube-1
 | **`startingDeadlineSeconds: 3600`** | Un créneau manqué (cluster éteint) est rattrapé s'il date de moins d'une heure |
 | **Snapshot vérifié** avant d'être conservé | Une sauvegarde illisible est pire que pas de sauvegarde : on croit être protégé |
 | **Stockage sur l'EFS, `efs-retain`** | Hors des nœuds : survit à la perte de kube-1 et même à la suppression du cluster |
-| **Conservation 7 jours** (`RETENTION_DAYS`) | Une sauvegarde fait quelques Mo : 14 fichiers tiennent largement dans le quota |
+| **Conservation 7 jours** (`RETENTION_DAYS`) | Une sauvegarde fait environ 9 Mo compressée (41 Mo brute) : 14 fichiers ≈ 125 Mo, négligeable face au quota de 20 Go |
 | **Image etcd officielle `3.6.8-0`** | Même version que le cluster (kubeadm 1.36), déjà présente sur kube-1 |
 | **Alerte `EtcdBackupTooOld`** | Message Discord si aucune sauvegarde n'a réussi depuis 36 h |
 
@@ -52,6 +52,19 @@ CronJob etcd-backup (12h30 et 20h30, heure de Paris) ─► Pod sur kube-1
 Ces privilèges sont limités au namespace `etcd-backup` (Pod Security
 `privileged`). Chaque conteneur supprime toutes les capabilities Linux et
 garde un système de fichiers en lecture seule.
+
+Le namespace est aussi en mode `warn: baseline` : chaque création de pod
+affiche `Warning: would violate PodSecurity "baseline"`. C'est **voulu** : les
+privilèges restent visibles au lieu d'être accordés en silence.
+
+### Test du 30/11/2026
+
+```
+Snapshot saved at /work/snapshot.db
+|   HASH   | REVISION | TOTAL KEYS | TOTAL SIZE | VERSION |
+| 5e634d26 |    26032 |       1159 |      41 MB |   3.6.0 |
+Sauvegarde : /backup/etcd-snapshot-20261130-153414.db.gz (8.8M)
+```
 
 ---
 
