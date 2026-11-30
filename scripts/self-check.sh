@@ -17,6 +17,15 @@ ko()   { printf '  \033[31m✘\033[0m %s\n' "$1"; FAIL=$((FAIL + 1)); }
 check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else ko "$1"; fi; }
 title() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
+# Sans accès à l'API, toutes les vérifications kubectl seraient fausses
+# (listes vides interprétées comme "aucune erreur") : on s'arrête.
+if ! kubectl get --raw /readyz >/dev/null 2>&1; then
+  printf '\033[31mAPI Kubernetes injoignable\033[0m (KUBECONFIG=%s)\n' "$KUBECONFIG"
+  printf '  1. tunnel ouvert ?        ./scripts/k8s-tunnel.sh\n'
+  printf '  2. session AWS valide ?   aws login --profile kube --region eu-west-2 --remote\n'
+  exit 99
+fi
+
 title "1. Cluster"
 NODES_READY=$(kubectl get nodes --no-headers 2>/dev/null | awk '$2=="Ready"' | wc -l)
 [[ "$NODES_READY" -eq 3 ]] && ok "3 nœuds Ready" || ko "nœuds Ready : $NODES_READY/3"
