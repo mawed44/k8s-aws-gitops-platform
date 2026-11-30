@@ -1,0 +1,75 @@
+# ---------------------------------------------------------------------------
+# ServiceMonitors : indiquent à Prometheus QUOI collecter, en plus de ce que
+# kube-prometheus-stack surveille déjà (nœuds, kubelet, control plane...).
+# Prometheus découvre tous les ServiceMonitors du cluster
+# (serviceMonitorSelectorNilUsesHelmValues: false).
+# ---------------------------------------------------------------------------
+# Argo CD : état des applications (sync/health), durées de synchronisation
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [argocd-metrics, argocd-server-metrics, argocd-repo-server-metrics]
+  endpoints:
+    - port: http-metrics
+      interval: 30s
+---
+# cert-manager : date d'expiration et état de chaque certificat
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [cert-manager]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cert-manager
+      app.kubernetes.io/component: controller
+  endpoints:
+    - port: http-metrics
+      interval: 60s
+---
+# Traefik : requêtes par service, codes HTTP, latences
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: traefik
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [traefik]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+      app.kubernetes.io/component: metrics
+  endpoints:
+    - port: metrics
+      interval: 30s
+---
+# Keycloak : port de management 9000 (autorisé depuis "monitoring" par la
+# NetworkPolicy du namespace keycloak)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: keycloak
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [keycloak]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  endpoints:
+    - port: management
+      path: /metrics
+      interval: 60s

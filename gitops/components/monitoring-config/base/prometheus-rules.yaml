@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------------------
+# Règles d'alerte PROPRES AU PROJET. kube-prometheus-stack fournit déjà
+# environ 150 règles génériques (nœud indisponible, pod en CrashLoop...).
+# Sévérités : critical = service coupé ; warning = à traiter rapidement.
+# Notification : Discord (configuration d'Alertmanager).
+# ---------------------------------------------------------------------------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kube-lab-platform
+  namespace: monitoring
+spec:
+  groups:
+    - name: platform-availability
+      rules:
+        - alert: TraefikDown
+          expr: absent(up{job="traefik-metrics"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Traefik indisponible : plus aucun site accessible"
+            description: "Aucune instance de Traefik (point d'entrée HTTPS du cluster) ne répond depuis 5 minutes."
+        - alert: TraefikInstanceDown
+          expr: up{job="traefik-metrics"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Instance Traefik indisponible : {{ $labels.instance }}"
+            description: "Un pod du DaemonSet Traefik ne répond plus. Si c'est celui de kube-1 (porteur de l'IP publique), les sites sont inaccessibles."
+        - alert: KeycloakDown
+          expr: absent(up{job="keycloak"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Keycloak indisponible : plus aucune connexion SSO possible"
+            description: "Argo CD, Grafana, Headlamp et kubectl (OIDC) ne peuvent plus authentifier personne."
+        - alert: TraefikHighErrorRate
+          expr: |
+            sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+              / sum by (service) (rate(traefik_service_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Plus de 5 % d'erreurs 5xx sur {{ $labels.service }}"
+            description: "Taux d'erreurs serveur : {{ $value | humanizePercentage }} sur les 5 dernières minutes."
+
+    - name: platform-gitops
+      rules:
+        - alert: ArgoCDAppUnhealthy
+          expr: argocd_app_info{health_status!~"Healthy|Progressing"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Application Argo CD {{ $labels.name }} : {{ $labels.health_status }}"
+            description: "L'application n'est pas en bonne santé depuis 15 minutes. Voir l'interface Argo CD."
+        - alert: ArgoCDAppOutOfSync
+          expr: argocd_app_info{sync_status="OutOfSync"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Application Argo CD {{ $labels.name }} désynchronisée de Git"
+            description: "Le cluster ne correspond plus à Git depuis 30 minutes (synchronisation en échec ?)."
+
+    - name: platform-certificates
+      rules:
+        - alert: CertificateExpiringSoon
+          # cert-manager renouvelle 30 jours avant l'expiration :
+          # moins de 14 jours restants = le renouvellement échoue
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 24 * 3600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificat {{ $labels.namespace }}/{{ $labels.name }} : expiration dans moins de 14 jours"
+            description: "Le renouvellement automatique Let's Encrypt semble échouer : kubectl describe certificate -n {{ $labels.namespace }} {{ $labels.name }}"
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Certificat {{ $labels.namespace }}/{{ $labels.name }} non prêt"
+            description: "cert-manager n'obtient pas ce certificat depuis 15 minutes (challenge HTTP-01 ? limite Let's Encrypt ?)."

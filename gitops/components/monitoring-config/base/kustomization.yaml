@@ -1,0 +1,17 @@
+# ---------------------------------------------------------------------------
+# BASE "monitoring-config" (réutilisable) : ce que Prometheus collecte en plus
+# (ServiceMonitors) et les règles d'alerte propres au projet.
+# Nécessite les CRD de kube-prometheus-stack (ServiceMonitor, PrometheusRule).
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: monitoring-config
+      app.kubernetes.io/managed-by: argocd
+
+resources:
+  - servicemonitors.yaml
+  - prometheus-rules.yaml

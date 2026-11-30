@@ -1,0 +1,9 @@
+# ---------------------------------------------------------------------------
+# OVERLAY "lab" de monitoring-config : la base telle quelle.
+# Point d'extension : seuils ou règles propres à cet environnement.
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../components/monitoring-config/base

@@ -39,3 +39,9 @@ accessLog:
 resources:
   requests: { cpu: 50m, memory: 64Mi }
   limits: { memory: 256Mi }
+# Métriques Prometheus (port 9100) exposées par un Service dédié
+# "traefik-metrics", collecté par un ServiceMonitor (components/monitoring-config).
+metrics:
+  prometheus:
+    service:
+      enabled: true

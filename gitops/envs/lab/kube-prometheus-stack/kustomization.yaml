@@ -1,7 +1,8 @@
 # ---------------------------------------------------------------------------
-# Secrets CHIFFRÉS (SealedSecret) de Grafana (admin local + client OIDC) pour l'environnement "lab".
+# Secrets CHIFFRÉS (SealedSecret) du monitoring pour l'environnement "lab" :
+#   - Grafana (admin local + client OIDC) : scripts/seal-grafana-secrets.sh
+#   - webhook Discord d'Alertmanager      : scripts/seal-alertmanager-discord.sh
 # Chiffrés avec la clé publique de CE cluster : propres à l'environnement.
-# Régénérer : scripts/seal-grafana-secrets.sh
 # Le fichier values.yaml du dossier (valeurs Helm "lab") n'est pas une
 # ressource Kubernetes : il est lu par l'Application Argo CD, pas ici.
 # ---------------------------------------------------------------------------
@@ -10,3 +11,4 @@ kind: Kustomization
 
 resources:
   - sealed-secrets.yaml
+  - sealed-alertmanager-discord.yaml
