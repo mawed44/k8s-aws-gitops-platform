@@ -1,0 +1,36 @@
+---
+# ---------------------------------------------------------------------------
+# Rôle platform_restore : réinjecte dans un cluster NEUF ce qui ne peut pas
+# vivre dans Git, AVANT qu'Argo CD ne déploie la plateforme :
+#   1. la clé privée Sealed Secrets  -> les SealedSecrets de Git redeviennent
+#      déchiffrables (Keycloak, dex, Grafana, Headlamp, Argo CD...) ;
+#   2. les certificats TLS encore valides -> cert-manager les réutilise au
+#      lieu d'en redemander à Let's Encrypt.
+# Idempotent : sur un cluster existant, rien ne change (kubectl apply).
+# ---------------------------------------------------------------------------
+
+- name: Restaurer la clé privée Sealed Secrets
+  ansible.builtin.include_tasks: restore.yml
+  vars:
+    restore_name: sealed-secrets-keys
+    restore_pattern: "sealed-secrets-master-*.yaml"
+    restore_required: "{{ sealed_keys_required | bool }}"
+
+- name: Prendre en compte la clé si le contrôleur tourne déjà
+  ansible.builtin.shell: |
+    if kubectl -n kube-system get deployment sealed-secrets-controller >/dev/null 2>&1; then
+      kubectl -n kube-system rollout restart deployment/sealed-secrets-controller
+    else
+      echo "contrôleur absent : il chargera la clé à son premier démarrage"
+    fi
+  register: ss_restart
+  changed_when: "'restarted' in ss_restart.stdout"
+  when: restore_applied | default(false)
+
+- name: Restaurer les certificats TLS (cert-manager)
+  ansible.builtin.include_tasks: restore.yml
+  vars:
+    restore_name: tls-certificates
+    restore_pattern: "tls-certificates-*.yaml"
+    restore_required: false
+  when: restore_tls_certificates | bool

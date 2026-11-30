@@ -109,7 +109,7 @@ Toutes les interfaces utilisent la **même connexion** : un compte Keycloak.
 | `gitops/apps/` | Une Application Argo CD par composant (« app-of-apps ») |
 | `gitops/platform/` | Manifestes propres au projet (Keycloak, RBAC, politiques, secrets chiffrés) |
 | `scripts/` | Tunnel d'accès, génération des secrets, auto-vérification |
-| `docs/` | Choix techniques et documentation |
+| `docs/` | État d'avancement, choix techniques, reconstruction du cluster |
 
 ---
 
@@ -126,15 +126,19 @@ cd bootstrap && terraform init && terraform apply
 # 2. Infrastructure AWS
 cd ../terraform/envs/lab && terraform init && terraform apply
 
-# 3. Cluster Kubernetes + Argo CD (WSL)
+# 3. Cluster Kubernetes + plateforme complète (WSL), en une commande
 cd ../../../ansible
 ansible-galaxy collection install -r requirements.yml
 ansible-playbook playbooks/site.yml
-ansible-playbook playbooks/04-bootstrap-argocd.yml
-ansible-playbook playbooks/03-fetch-kubeconfig.yml
 ```
 
-À partir de là, Argo CD déploie seul toute la plateforme depuis `gitops/apps/`.
+`site.yml` prépare les nœuds, crée le cluster, restaure la clé Sealed Secrets,
+installe Argo CD, puis attend qu'Argo CD ait déployé toute la plateforme depuis
+`gitops/apps/`.
+
+Pour détruire et reconstruire le cluster (démo de soutenance), voir
+[docs/reconstruction-cluster.md](docs/reconstruction-cluster.md).
+L'état d'avancement par rapport au sujet est dans [docs/README.md](docs/README.md).
 
 ## Utilisation au quotidien
 
@@ -156,5 +160,7 @@ Aucun secret n'est stocké en clair dans ce dépôt.
   chiffrent avec Sealed Secrets.
 - Seul le cluster peut les déchiffrer.
 - Les copies en clair restent sur le poste de l'administrateur, dans
-  `~/kube-secrets-backup/`, hors Git, avec la clé privée Sealed Secrets
-  (`scripts/backup-sealed-secrets-key.sh`).
+  `~/kube-secrets-backup/`, hors Git, avec la clé privée Sealed Secrets et les
+  certificats HTTPS (`scripts/backup-sealed-secrets-key.sh`).
+- Lors d'une reconstruction, Ansible réinjecte cette clé avant le déploiement
+  de la plateforme (rôle `platform_restore`).

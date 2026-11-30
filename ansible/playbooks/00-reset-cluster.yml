@@ -1,0 +1,77 @@
+---
+# ---------------------------------------------------------------------------
+# DÉTRUIT le cluster Kubernetes (les machines EC2, l'EIP et l'EFS restent).
+# Sert à démontrer une reconstruction complète : reset -> site.yml.
+#   ansible-playbook playbooks/00-reset-cluster.yml      (demande "RESET")
+#
+# AVANT : ./scripts/backup-sealed-secrets-key.sh  (clé + certificats TLS)
+# Perdus : tout l'état du cluster, dont la base Keycloak (les comptes créés
+# à la main dans la console ; ceux du realm versionné sont réimportés).
+# ---------------------------------------------------------------------------
+- name: Confirmer la destruction
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_prompt:
+    - name: reset_confirm
+      prompt: "Le cluster va être DÉTRUIT. Sauvegarde faite ? Tape RESET pour continuer"
+      private: false
+  tasks:
+    - name: Vérifier la confirmation
+      ansible.builtin.assert:
+        that: reset_confirm == "RESET"
+        fail_msg: "Annulé."
+
+    - name: Vérifier qu'une sauvegarde de la clé Sealed Secrets existe
+      ansible.builtin.find:
+        paths: "{{ lookup('ansible.builtin.env', 'HOME') }}/kube-secrets-backup"
+        patterns: "sealed-secrets-master-*.yaml"
+        size: "200" # une sauvegarde vide ne compte pas
+      register: ss_backup
+      failed_when: ss_backup.matched == 0
+
+- name: Réinitialiser tous les nœuds
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: kubeadm reset
+      ansible.builtin.command: kubeadm reset --force
+      register: reset_out
+      changed_when: true
+      failed_when: reset_out.rc != 0 and 'not found' not in reset_out.stderr
+
+    # kubeadm reset ne nettoie ni le CNI ni les données etcd hors de son périmètre
+    - name: Supprimer les restes (CNI, etcd, kubeconfig root, fichiers générés)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/cni/net.d
+        - /var/lib/cni
+        - /var/lib/etcd
+        - /root/.kube
+        - /etc/kubernetes/argocd-values.yaml
+        - /etc/kubernetes/argocd-root-app.yaml
+
+    # Redémarrer remet à zéro iptables, les interfaces et programmes eBPF de
+    # Cilium. L'EIP de kube-1 et les IP privées ne changent pas (pas de stop).
+    - name: Redémarrer le nœud
+      ansible.builtin.command: systemctl reboot
+      async: 1
+      poll: 0
+      changed_when: true
+
+    - name: Attendre le retour du nœud (agent SSM)
+      ansible.builtin.wait_for_connection:
+        delay: 60
+        timeout: 600
+
+- name: Suite
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Prochaine étape
+      ansible.builtin.debug:
+        msg: "Cluster détruit. Reconstruction : ansible-playbook playbooks/site.yml"

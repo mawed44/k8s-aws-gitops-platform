@@ -1,0 +1,97 @@
+---
+# ---------------------------------------------------------------------------
+# Restaure la sauvegarde la plus récente correspondant à restore_pattern.
+# Paramètres : restore_name, restore_pattern, restore_required
+# Les objets sont "nettoyés" (uid, resourceVersion... retirés) : sinon
+# Kubernetes refuse de les recréer dans un nouveau cluster.
+# ---------------------------------------------------------------------------
+
+- name: "{{ restore_name }} : chercher la dernière sauvegarde sur le poste"
+  ansible.builtin.find:
+    paths: "{{ secrets_backup_dir }}"
+    patterns: "{{ restore_pattern }}"
+    size: "200" # ignore les fichiers vides (sauvegarde ratée)
+  delegate_to: localhost
+  become: false
+  register: restore_found
+
+- name: "{{ restore_name }} : sauvegarde obligatoire absente"
+  ansible.builtin.fail:
+    msg:
+      - "Aucun fichier {{ restore_pattern }} dans {{ secrets_backup_dir }}."
+      - "Sur l'ancien cluster : ./scripts/backup-sealed-secrets-key.sh"
+      - "Tout premier cluster : relancer avec -e sealed_keys_required=false"
+  when: restore_found.matched == 0 and restore_required | bool
+
+- name: "{{ restore_name }} : rien à restaurer"
+  ansible.builtin.set_fact:
+    restore_applied: false
+  when: restore_found.matched == 0
+
+- name: "{{ restore_name }} : restauration"
+  when: restore_found.matched > 0
+  block:
+    - name: "{{ restore_name }} : retenir le fichier le plus récent"
+      ansible.builtin.set_fact:
+        restore_file: "{{ (restore_found.files | sort(attribute='mtime') | last).path }}"
+        restore_secrets: []
+
+    - name: "{{ restore_name }} : nettoyer les objets sauvegardés"
+      ansible.builtin.set_fact:
+        restore_secrets: "{{ restore_secrets + [restore_secret] }}"
+      vars:
+        restore_secret:
+          apiVersion: v1
+          kind: Secret
+          type: "{{ item.type }}"
+          metadata:
+            name: "{{ item.metadata.name }}"
+            namespace: "{{ item.metadata.namespace }}"
+            labels: "{{ item.metadata.labels | default({}) }}"
+            # Seules les annotations cert-manager servent (lien Certificate <-> Secret)
+            annotations: >-
+              {{ item.metadata.annotations | default({}) | dict2items
+                 | selectattr('key', 'match', 'cert-manager\.io/') | items2dict }}
+          data: "{{ item.data }}"
+      loop: "{{ (lookup('ansible.builtin.file', restore_file) | from_yaml)['items'] }}"
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+      no_log: true # contient des clés privées
+
+    - name: "{{ restore_name }} : créer les namespaces nécessaires"
+      ansible.builtin.command: kubectl create namespace {{ item }}
+      loop: "{{ restore_secrets | map(attribute='metadata.namespace') | unique | list }}"
+      register: ns_create
+      changed_when: ns_create.rc == 0
+      failed_when: ns_create.rc != 0 and 'AlreadyExists' not in ns_create.stderr
+
+    - name: "{{ restore_name }} : appliquer puis effacer le fichier temporaire"
+      block:
+        - name: "{{ restore_name }} : déposer le manifeste (root uniquement)"
+          ansible.builtin.copy:
+            content: "{{ {'apiVersion': 'v1', 'kind': 'List', 'items': restore_secrets} | to_nice_json }}"
+            dest: "/root/restore-{{ restore_name }}.json"
+            owner: root
+            group: root
+            mode: "0600"
+          no_log: true
+
+        - name: "{{ restore_name }} : appliquer"
+          ansible.builtin.command: kubectl apply -f /root/restore-{{ restore_name }}.json
+          register: restore_apply
+          changed_when: "'created' in restore_apply.stdout or 'configured' in restore_apply.stdout"
+      always:
+        - name: "{{ restore_name }} : supprimer le fichier temporaire"
+          ansible.builtin.file:
+            path: "/root/restore-{{ restore_name }}.json"
+            state: absent
+
+    - name: "{{ restore_name }} : marquer comme restauré"
+      ansible.builtin.set_fact:
+        restore_applied: "{{ restore_apply is changed }}"
+
+    - name: "{{ restore_name }} : résumé"
+      ansible.builtin.debug:
+        msg:
+          - "Source : {{ restore_file | basename }}"
+          - "{{ restore_secrets | length }} secret(s) : {{ restore_apply.stdout_lines | join(' | ') }}"

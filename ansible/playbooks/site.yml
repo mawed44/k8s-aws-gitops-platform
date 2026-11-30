@@ -1,10 +1,25 @@
 ---
 # ---------------------------------------------------------------------------
-# Provisionnement COMPLET du cluster, de zéro, en une commande :
+# Provisionnement COMPLET, de zéro, en une commande (démo de soutenance) :
 #   ansible-playbook playbooks/site.yml
+#
+#   01  préparer les nœuds (système, containerd, kubeadm)
+#   02  kubeadm init/join + Cilium (OIDC de l'API server inclus dès l'init)
+#   04  restaurer la clé Sealed Secrets + certificats, installer Argo CD,
+#       attendre que toute la plateforme soit Synced/Healthy
+#   03  récupérer le kubeconfig admin sur le poste (+ contexte OIDC)
+#
+# Prérequis : instances démarrées, sauvegarde dans ~/kube-secrets-backup/
+# (scripts/backup-sealed-secrets-key.sh). Repartir de zéro : 00-reset-cluster.yml
 # ---------------------------------------------------------------------------
 - name: Préparer les nœuds
   ansible.builtin.import_playbook: 01-prepare-nodes.yml
 
 - name: Créer le cluster
   ansible.builtin.import_playbook: 02-create-cluster.yml
+
+- name: Restaurer les secrets et amorcer GitOps
+  ansible.builtin.import_playbook: 04-bootstrap-argocd.yml
+
+- name: Récupérer le kubeconfig
+  ansible.builtin.import_playbook: 03-fetch-kubeconfig.yml

@@ -1,14 +1,41 @@
 ---
 # ---------------------------------------------------------------------------
-# Amorçage GitOps : installe Argo CD puis l'application racine "root"
+# Amorçage GitOps :
+#   1. restaure la clé Sealed Secrets (+ certificats TLS) depuis le poste ;
+#   2. installe Argo CD puis l'application racine "root" ;
+#   3. attend que toute la plateforme soit Synced/Healthy.
 #   ansible-playbook playbooks/04-bootstrap-argocd.yml
-# Idempotent (helm upgrade --install, kubectl apply).
+# Idempotent (kubectl apply, helm upgrade --install).
+# Ne pas attendre : -e argocd_wait_platform=false
 # ---------------------------------------------------------------------------
-- name: Installer Argo CD et l'application racine
+- name: Restaurer les secrets puis installer Argo CD
   hosts: control_plane
   environment:
     KUBECONFIG: /etc/kubernetes/admin.conf
   become: true
   gather_facts: false
+  vars:
+    argocd_wait_platform: true
+    # Applications attendues : root + les 13 de gitops/apps/
+    argocd_expected_apps: 14
   roles:
+    - platform_restore
     - argocd
+
+  post_tasks:
+    - name: Attendre que la plateforme soit déployée (jusqu'à 30 min)
+      ansible.builtin.shell: |
+        kubectl -n argocd get applications -o json | jq -r --argjson n {{ argocd_expected_apps }} '
+          [.items[] | select(.status.sync.status != "Synced" or .status.health.status != "Healthy") | .metadata.name] as $ko
+          | if (.items | length) >= $n and ($ko | length) == 0 then "OK"
+            else "\(.items | length)/\($n) apps, en attente : \($ko | join(" "))" end'
+      register: platform_status
+      until: platform_status.stdout == "OK"
+      retries: 90
+      delay: 20
+      changed_when: false
+      when: argocd_wait_platform | bool
+
+    - name: Plateforme
+      ansible.builtin.debug:
+        msg: "{{ 'Toutes les applications Argo CD sont Synced/Healthy' if argocd_wait_platform | bool else 'Attente désactivée' }}"

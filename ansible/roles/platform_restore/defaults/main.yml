@@ -1,0 +1,14 @@
+---
+# Dossier du poste d'administration (WSL) qui contient les sauvegardes,
+# produites par scripts/backup-sealed-secrets-key.sh. HORS Git.
+secrets_backup_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/kube-secrets-backup"
+
+# Sans la clé Sealed Secrets d'origine, aucun SealedSecret du dépôt ne peut
+# être déchiffré : on refuse de continuer. Mettre false uniquement pour un
+# tout premier cluster (il faudra alors relancer les scripts seal-*.sh).
+sealed_keys_required: true
+
+# Réutiliser les certificats Let's Encrypt encore valides : évite d'atteindre
+# la limite Let's Encrypt (5 certificats identiques par semaine) quand on
+# reconstruit souvent le cluster (tests, répétitions, soutenance).
+restore_tls_certificates: true

@@ -14,15 +14,30 @@
     dest: /etc/kubernetes/argocd-values.yaml
     mode: "0600"
 
-- name: Installer / mettre à jour Argo CD
+# Helm ne sert qu'à l'AMORÇAGE. Ensuite Argo CD se gère lui-même depuis Git
+# (gitops/apps/01-argocd.yaml) : un "helm upgrade" entrerait en conflit avec
+# lui (Server-Side Apply). Pour mettre Argo CD à jour : modifier Git.
+- name: Vérifier si Argo CD est déjà installé
+  ansible.builtin.command: kubectl -n {{ argocd_namespace }} get deployment argocd-server
+  register: argocd_present
+  changed_when: false
+  failed_when: false
+
+- name: Installer Argo CD (amorçage, cluster neuf uniquement)
   ansible.builtin.command: >-
-    /usr/local/bin/helm upgrade --install argocd argo/argo-cd
+    /usr/local/bin/helm install argocd argo/argo-cd
     --namespace {{ argocd_namespace }} --create-namespace
     {{ '--version ' + argocd_chart_version if argocd_chart_version else '' }}
     --values /etc/kubernetes/argocd-values.yaml
     --wait --timeout 10m
   register: argocd_install
   changed_when: true
+  when: argocd_present.rc != 0
+
+- name: Argo CD déjà présent
+  ansible.builtin.debug:
+    msg: "Argo CD déjà installé et auto-géré depuis Git : pas de réinstallation Helm."
+  when: argocd_present.rc == 0
 
 - name: Déposer l'application racine (app-of-apps)
   ansible.builtin.template:
@@ -37,8 +52,8 @@
 
 - name: Version d'Argo CD installée
   ansible.builtin.shell: >-
-    /usr/local/bin/helm list -n {{ argocd_namespace }} -f '^argocd$' -o json
-    | jq -r '.[0].chart + " (app " + .[0].app_version + ")"'
+    /usr/local/bin/helm list -a -n {{ argocd_namespace }} -f '^argocd$' -o json
+    | jq -r 'if length > 0 then .[0].chart + " (app " + .[0].app_version + ")" else "inconnue" end'
   register: argocd_chart
   changed_when: false
 

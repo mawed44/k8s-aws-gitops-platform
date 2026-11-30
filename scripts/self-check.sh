@@ -7,6 +7,9 @@
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
+# Kubeconfig du projet par défaut (évite de viser Docker Desktop par erreur)
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/kube-lab.conf}"
+
 DOMAIN="${DOMAIN:-18-168-180-31.sslip.io}"
 FAIL=0
 ok()   { printf '  \033[32m✔\033[0m %s\n' "$1"; }
