@@ -183,6 +183,27 @@ qui sont figées dans le dépôt.
     pour **conserver l'IP réelle des visiteurs**.
 - **Écarté :** ingress-nginx, dont le projet est en fin de vie.
 
+### API Ingress plutôt que Gateway API
+Le sujet laisse le choix entre l'API **Ingress** (avec Nginx ou Traefik) et la
+**Gateway API** (avec Traefik ou Envoy Gateway). Nous avons retenu **Ingress +
+Traefik**.
+
+- **Pourquoi :**
+  - tous les charts de la plateforme (Argo CD, dex, Grafana, Headlamp) créent un
+    `Ingress` directement depuis leurs valeurs Helm. Avec la Gateway API, il
+    aurait fallu écrire une `HTTPRoute` à la main pour chacun ;
+  - cert-manager lit l'annotation `cert-manager.io/cluster-issuer` posée sur
+    chaque Ingress : aucun objet supplémentaire à gérer ;
+  - le besoin est simple : un nom de domaine par service et du HTTPS. Aucun
+    routage avancé n'est nécessaire (répartition par poids, en-têtes, TCP, gRPC).
+- **Écarté :**
+  - Gateway API avec Envoy Gateway : un contrôleur de plus à exploiter et des
+    routes à écrire à la main, sans bénéfice pour notre besoin ;
+  - Gateway API avec Traefik : possible, mais même surcoût de configuration.
+- **Évolution possible :** Traefik implémente aussi la Gateway API. On peut
+  migrer sans changer de contrôleur, par exemple si le déploiement progressif de
+  l'application avait besoin d'une répartition du trafic par poids.
+
 ### cert-manager + Let's Encrypt + sslip.io
 - **Rôle :** certificats HTTPS **gratuits et renouvelés automatiquement**.
 - **sslip.io :**
