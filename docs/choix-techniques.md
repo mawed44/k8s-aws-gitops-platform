@@ -315,7 +315,7 @@ Argo CD / Grafana / Headlamp / kubectl ──► dex ──► Keycloak (comptes
 - **Sécurité :** l'URL du webhook est chiffrée (Sealed Secrets) et lue depuis un
   fichier monté (`webhook_url_file`) : elle n'apparaît ni dans Git ni dans la
   configuration.
-- **Règles :** 8 alertes propres à la plateforme (Traefik, Keycloak, Argo CD,
+- **Règles :** 9 alertes propres à la plateforme (Traefik, Keycloak, Argo CD,
   certificats), en plus de celles du chart. Détails dans
   [monitoring-alertes.md](monitoring-alertes.md).
 

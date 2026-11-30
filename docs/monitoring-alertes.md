@@ -63,7 +63,7 @@ Keycloak les exposaient déjà.
 ### Règles propres au projet
 
 Le chart fournit environ 150 règles génériques (nœud indisponible, pod en
-CrashLoop, disque presque plein…). On y ajoute 8 règles liées à **notre**
+CrashLoop, disque presque plein…). On y ajoute 9 règles liées à **notre**
 plateforme :
 
 | Alerte | Sévérité | Se déclenche quand… |
@@ -76,6 +76,7 @@ plateforme :
 | `ArgoCDAppOutOfSync` | warning | une application ne correspond plus à Git depuis 30 min |
 | `CertificateExpiringSoon` | warning | un certificat expire dans moins de 14 jours (renouvellement en échec) |
 | `CertificateNotReady` | warning | cert-manager n'obtient pas un certificat depuis 15 min |
+| `EtcdBackupTooOld` | warning | aucune sauvegarde etcd réussie depuis 36 h ([sauvegarde-etcd.md](sauvegarde-etcd.md)) |
 
 Les délais (`for:`) évitent les fausses alertes pendant un redémarrage normal.
 
@@ -128,7 +129,7 @@ Autres démonstrations possibles :
 |---|---|
 | `gitops/components/kube-prometheus-stack/values.yaml` | Prometheus, Grafana (SSO), Alertmanager (routage Discord) |
 | `gitops/components/monitoring-config/base/servicemonitors.yaml` | Ce que Prometheus collecte en plus |
-| `gitops/components/monitoring-config/base/prometheus-rules.yaml` | Les 8 règles d'alerte du projet |
+| `gitops/components/monitoring-config/base/alerting-rules.yaml` | Les 9 règles d'alerte du projet |
 | `gitops/envs/lab/kube-prometheus-stack/` | URL de Grafana, secrets chiffrés (Grafana, Discord) |
 | `gitops/components/loki/`, `gitops/components/alloy/` | Logs |
 | `scripts/seal-alertmanager-discord.sh` | Chiffrement du webhook Discord |

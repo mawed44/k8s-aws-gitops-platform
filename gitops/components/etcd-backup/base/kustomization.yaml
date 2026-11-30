@@ -1,0 +1,17 @@
+# ---------------------------------------------------------------------------
+# BASE "etcd-backup" (réutilisable) : CronJob de sauvegarde d'etcd vers un
+# volume persistant. Suppose un cluster kubeadm (certificats etcd dans
+# /etc/kubernetes/pki/etcd) et une StorageClass "efs-retain".
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: etcd-backup
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: etcd-backup
+      app.kubernetes.io/managed-by: argocd
+
+resources:
+  - storage.yaml
+  - cronjob.yaml

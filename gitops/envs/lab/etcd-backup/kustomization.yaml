@@ -1,0 +1,9 @@
+# ---------------------------------------------------------------------------
+# OVERLAY "lab" de etcd-backup : la base telle quelle.
+# Point d'extension : horaire, durée de conservation (RETENTION_DAYS)...
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../components/etcd-backup/base

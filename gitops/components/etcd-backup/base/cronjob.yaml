@@ -1,0 +1,117 @@
+# ---------------------------------------------------------------------------
+# Sauvegarde d'etcd (base de données de TOUT l'état du cluster)
+#   2 fois par jour (12h30 et 20h30, heure de Paris : avant l'arrêt de 21h)
+#   -> snapshot vérifié, compressé, conservé 7 jours sur l'EFS.
+#
+# Étapes (un conteneur par étape, chacun fait une seule chose) :
+#   1. snapshot : etcdctl snapshot save        (image etcd officielle)
+#   2. verify   : etcdutl snapshot status      (le fichier est-il lisible ?)
+#   3. store    : horodatage, gzip, rotation    (busybox)
+#
+# Pourquoi des privilèges : etcd n'écoute qu'en local sur kube-1 (hostNetwork)
+# et exige un certificat client (hostPath /etc/kubernetes/pki/etcd, lisible
+# par root uniquement). D'où un namespace dédié, en Pod Security "privileged".
+# Restauration : docs/sauvegarde-etcd.md
+# ---------------------------------------------------------------------------
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+  labels:
+    app.kubernetes.io/name: etcd-backup
+spec:
+  schedule: "30 12,20 * * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  # Nœuds éteints la nuit : un créneau manqué de moins d'1 h est rattrapé
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: etcd-backup
+        spec:
+          restartPolicy: OnFailure
+          hostNetwork: true # etcd écoute sur 127.0.0.1:2379 de kube-1
+          dnsPolicy: ClusterFirstWithHostNet
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          securityContext:
+            runAsUser: 0 # clés etcd lisibles par root uniquement
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: registry.k8s.io/etcd:3.6.8-0 # même version que le cluster (kubeadm 1.36)
+              command: ["etcdctl"]
+              args:
+                - --endpoints=https://127.0.0.1:2379
+                - --cacert=/etc/kubernetes/pki/etcd/ca.crt
+                - --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt
+                - --key=/etc/kubernetes/pki/etcd/healthcheck-client.key
+                - snapshot
+                - save
+                - /work/snapshot.db
+              volumeMounts:
+                - { name: etcd-certs, mountPath: /etc/kubernetes/pki/etcd, readOnly: true }
+                - { name: work, mountPath: /work }
+              resources: &small
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              securityContext: &hardened
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+            - name: verify
+              image: registry.k8s.io/etcd:3.6.8-0
+              command: ["etcdutl"]
+              args: ["snapshot", "status", "/work/snapshot.db", "--write-out=table"]
+              volumeMounts:
+                - { name: work, mountPath: /work }
+              resources: *small
+              securityContext: *hardened
+          containers:
+            - name: store
+              image: docker.io/library/busybox:1.37.0
+              env:
+                - name: RETENTION_DAYS
+                  value: "7"
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  STAMP=$(date +%Y%m%d-%H%M%S)
+                  OUT=/backup/etcd-snapshot-$STAMP.db.gz
+                  gzip -c /work/snapshot.db > "$OUT.tmp"
+                  mv "$OUT.tmp" "$OUT"
+                  echo "Sauvegarde : $OUT ($(du -h "$OUT" | cut -f1))"
+                  find /backup -name 'etcd-snapshot-*.db.gz' -mtime +"$RETENTION_DAYS" -print -delete
+                  echo "Sauvegardes disponibles :"
+                  ls -lh /backup
+              volumeMounts:
+                - { name: work, mountPath: /work, readOnly: true }
+                - { name: backups, mountPath: /backup }
+              resources:
+                requests: { cpu: 10m, memory: 16Mi }
+                limits: { memory: 64Mi }
+              securityContext: *hardened
+          volumes:
+            - name: etcd-certs
+              hostPath:
+                path: /etc/kubernetes/pki/etcd
+                type: Directory
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: backups
+              persistentVolumeClaim:
+                claimName: etcd-backups

@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------------------
+# Namespace dédié + volume des sauvegardes.
+# Pod Security "privileged" : nécessaire pour hostNetwork, hostPath et root
+# (voir cronjob.yaml). Limité à ce seul namespace.
+# Volume sur l'EFS en "efs-retain" : le dossier est CONSERVÉ même si le PVC,
+# voire tout le cluster, est supprimé. Sur les nœuds, l'EFS est aussi monté
+# sur /mnt/efs : les sauvegardes restent accessibles pour une restauration
+# (/mnt/efs/etcd-backup-etcd-backups-*/).
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: etcd-backup
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: baseline
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: etcd-backups
+  labels:
+    app.kubernetes.io/name: etcd-backup
+spec:
+  storageClassName: efs-retain
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

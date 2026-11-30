@@ -18,6 +18,7 @@ resources:
   - 20-cert-manager.yaml
   - 25-csi-driver-nfs.yaml
   - 30-platform-config.yaml
+  - 35-etcd-backup.yaml
   - 40-keycloak.yaml
   - 45-dex.yaml
   - 50-kube-prometheus-stack.yaml

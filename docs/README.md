@@ -9,6 +9,7 @@ l'utiliser**. Il est mis à jour au fur et à mesure de l'avancement.
 | [choix-techniques.md](choix-techniques.md) | Justification de chaque outil et alternatives écartées |
 | [reconstruction-cluster.md](reconstruction-cluster.md) | Détruire puis reconstruire le cluster de zéro avec Ansible |
 | [monitoring-alertes.md](monitoring-alertes.md) | Monitoring, logs et alertes Discord : ce qui est collecté, les règles, la démo |
+| [sauvegarde-etcd.md](sauvegarde-etcd.md) | CronJob de sauvegarde d'etcd : pourquoi, comment, restauration |
 | [../gitops/README.md](../gitops/README.md) | Organisation du dépôt GitOps (kustomize, valeurs Helm, ajouter un environnement ou un composant) |
 
 **Légende :** ✅ fait et vérifié · 🟡 partiel ou en cours · ⏳ à faire · 👥 partie
@@ -35,7 +36,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Exposition (Ingress / Gateway API) | ✅ | **Traefik** (Ingress Kubernetes standard) |
 | Dashboard | ✅ | **Headlamp** (connexion OIDC, droits de l'utilisateur connecté) |
 | Monitoring : collecte, visualisation | ✅ | **kube-prometheus-stack** (Prometheus, Grafana) |
-| Monitoring : **alertes** | ✅ | Alertmanager → **Discord** (webhook chiffré), 8 règles propres au projet, ServiceMonitors Argo CD / cert-manager / Traefik / Keycloak. Testé le 30/11/2026 (`scripts/test-alert.sh` → message reçu sur Discord). Voir [monitoring-alertes.md](monitoring-alertes.md) |
+| Monitoring : **alertes** | ✅ | Alertmanager → **Discord** (webhook chiffré), 9 règles propres au projet, ServiceMonitors Argo CD / cert-manager / Traefik / Keycloak. Testé le 30/11/2026 (`scripts/test-alert.sh` → message reçu sur Discord). Voir [monitoring-alertes.md](monitoring-alertes.md) |
 | Logs | ✅ | **Loki** (stockage) + **Alloy** (collecte sur chaque nœud), consultables dans Grafana |
 | Dépôt GitOps + opérateur | ✅ | **Argo CD** (app-of-apps, auto-géré) |
 | Manifestes réutilisables en **kustomize** | ✅ | `gitops/components/` (bases kustomize + valeurs Helm génériques) et `gitops/envs/lab/` (overlays). Domaine, IP et EFS uniquement dans `envs/lab/`. Migration vérifiée : rendu Helm **identique à l'octet** pour les 11 charts. Voir [gitops/README.md](../gitops/README.md) |
@@ -50,7 +51,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Labels recommandés (`app.kubernetes.io/*`) | 🟡 | Sur les manifestes du projet ; contrôlés par une politique d'admission (`require-app-label`) |
 | Redondance (réplicas, anti-affinité) | 👥 | Partie application |
 | Persistance de la base de données | ✅ / 👥 | Infra prête (EFS) ; base de l'application : 👥 |
-| **CronJob** utile | ⏳ | Prévu : sauvegarde quotidienne d'etcd vers l'EFS (dump de la base de l'app : 👥) |
+| **CronJob** utile | 🟡 | **Sauvegarde d'etcd** 2 fois par jour : snapshot vérifié, compressé, 7 jours conservés sur l'EFS (`efs-retain`), alerte Discord si aucun succès depuis 36 h. Déploiement et premier job **à valider**. Voir [sauvegarde-etcd.md](sauvegarde-etcd.md). Dump de la base de l'app : 👥 |
 | HTTPS partout | ✅ | cert-manager + Let's Encrypt, redirection HTTP → HTTPS |
 | Registre privé authentifié | 👥 | Image de l'application ; une politique « registre autorisé » sera ajoutée côté infra |
 
@@ -105,6 +106,6 @@ application (dépôt séparé, prise en charge par un coéquipier)
 1. ✅ Reconstruction complète testée et chronométrée.
 2. ✅ Structure kustomize `components/` (réutilisable) + `envs/lab/` (overlays).
 3. ✅ Alertes Discord, règles du projet et ServiceMonitors (testé).
-4. ⏳ CronJob de sauvegarde d'etcd.
+4. 🟡 CronJob de sauvegarde d'etcd : écrit, premier job à valider.
 5. ⏳ Compléter les limits ; politique « registre autorisé » pour l'application.
 6. ⏳ Bonus : kube-rbac-proxy, `default-deny`, scan des charts, documentation de mise à jour.

@@ -14,4 +14,4 @@ labels:
 
 resources:
   - servicemonitors.yaml
-  - prometheus-rules.yaml
+  - alerting-rules.yaml

@@ -67,6 +67,19 @@ spec:
             summary: "Application Argo CD {{ $labels.name }} désynchronisée de Git"
             description: "Le cluster ne correspond plus à Git depuis 30 minutes (synchronisation en échec ?)."
 
+    - name: platform-backups
+      rules:
+        - alert: EtcdBackupTooOld
+          # 2 sauvegardes par jour : 36 h sans succès = au moins 2 échecs de suite
+          # (ou cluster éteint plus d'une journée, ex. un week-end)
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="etcd-backup", cronjob="etcd-backup"} > 36 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Aucune sauvegarde etcd réussie depuis plus de 36 h"
+            description: "Dernier succès il y a {{ $value | humanizeDuration }}. Voir : kubectl -n etcd-backup get jobs"
+
     - name: platform-certificates
       rules:
         - alert: CertificateExpiringSoon
