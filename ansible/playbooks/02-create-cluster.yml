@@ -30,6 +30,15 @@
     - cilium
 
   post_tasks:
+    # kubeadm n'étiquette pas les workers (colonne ROLES = <none>).
+    # kube-1 est aussi worker (sujet : "control plane + worker").
+    - name: Étiqueter les nœuds worker
+      ansible.builtin.command: >-
+        kubectl label node {{ item }} node-role.kubernetes.io/worker= --overwrite
+      loop: "{{ groups['workers'] + groups['control_plane'] }}"
+      register: worker_label
+      changed_when: "'labeled' in worker_label.stdout"
+
     - name: État des nœuds
       ansible.builtin.command: kubectl get nodes -o wide
       register: nodes

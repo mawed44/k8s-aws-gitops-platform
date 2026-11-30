@@ -21,7 +21,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | 3 nœuds : kube-1 (control plane + worker), kube-2, kube-3 | ✅ | Terraform (modules `network`, `security`, `efs`, `compute`, `scheduler`), 3 × m7i-flex.large |
 | Exposition via Ingress Controller en NodePort, résolu par sslip.io | ✅ | Traefik (DaemonSet, NodePort 80/443) sur l'EIP de kube-1 → `*.18-168-180-31.sslip.io` |
 | Accès aux machines par AWS SSM (pas de SSH public) | ✅ | Ansible se connecte par SSM ; l'API Kubernetes passe par un tunnel SSM |
-| Cluster provisionné avec **Ansible**, reconstructible | 🟡 | `site.yml` fait tout en une commande, y compris la restauration des secrets. Test complet (reset → rebuild) **à faire** : voir [reconstruction-cluster.md](reconstruction-cluster.md) |
+| Cluster provisionné avec **Ansible**, reconstructible | ✅ | `00-reset-cluster.yml` puis `site.yml` : cluster détruit et reconstruit en **une commande, 10 min 47 s**, self-check entièrement vert (testé le 30/11/2026). Voir [reconstruction-cluster.md](reconstruction-cluster.md) |
 | Stockage persistant sur l'**EFS** partagé | ✅ | csi-driver-nfs, StorageClasses `efs` (défaut) et `efs-retain` ; PVC de Keycloak, Prometheus et Loki |
 | Arrêt automatique le soir | ✅ | EventBridge Scheduler (21h, heure de Paris) |
 | Deux dépôts séparés : infrastructure / application | 🟡 | Infrastructure : ce dépôt ✅. Application : 👥 |
@@ -66,7 +66,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 
 | Démonstration | État | Comment |
 |---|---|---|
-| Provisionner un cluster neuf avec Ansible | 🟡 | `00-reset-cluster.yml` puis `site.yml` ; **à répéter et chronométrer** |
+| Provisionner un cluster neuf avec Ansible | ✅ | `00-reset-cluster.yml` puis `site.yml` (≈ 11 min mesurées ; prévoir 15 min en démo) |
 | Déployer une nouvelle version par GitOps | 👥 | Commit dans le dépôt application → Argo CD synchronise |
 | Déploiement progressif, version défaillante bloquée | 👥 | Readiness probe + stratégie de rollout (Argo Rollouts envisagé) |
 | Preuve OIDC, HTTPS, politique d'admission | ✅ | `scripts/self-check.sh` + démonstrations manuelles (compte `viewer` refusé, déploiement non conforme refusé) |
@@ -100,7 +100,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 
 ## 7. Reste à faire côté infrastructure
 
-1. 🟡 Tester la reconstruction complète, puis la chronométrer.
+1. ✅ Reconstruction complète testée et chronométrée.
 2. ⏳ Généraliser kustomize dans `gitops/`.
 3. ⏳ Alertes : canal de notification, règles du projet, ServiceMonitors (Traefik, Argo CD, cert-manager).
 4. ⏳ CronJob de sauvegarde d'etcd.

@@ -84,7 +84,16 @@ ansible-playbook playbooks/site.yml
 | 3 | `04-bootstrap-argocd.yml` | **Restauration de la clé et des certificats**, installation d'Argo CD, puis attente que les 14 applications soient *Synced/Healthy* |
 | 4 | `03-fetch-kubeconfig.yml` | Kubeconfig admin copié sur le poste, contexte OIDC `kube-lab-oidc` recréé |
 
-Durée indicative : environ 25 à 35 minutes, à chronométrer pendant le test.
+Durée mesurée le 30/11/2026 : **10 min 47 s** (`time ansible-playbook
+playbooks/site.yml`), avec les images déjà en cache sur les nœuds. Prévoir
+environ 15 minutes en démonstration.
+
+Le reset seul prend environ 5 minutes : `kubeadm reset`, puis redémarrage des
+nœuds.
+
+> **Session AWS :** Ansible passe par SSM et utilise la session AWS de **WSL**
+> (distincte de celle de PowerShell). Si Ansible affiche « session has expired »,
+> lance `aws login --profile kube --region eu-west-2 --remote` dans WSL.
 
 ### 4. Vérifier
 
