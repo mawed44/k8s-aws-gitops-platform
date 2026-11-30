@@ -4,8 +4,8 @@
 #   ./scripts/seal-sso-secrets.sh
 # Réutilise DEX_CLIENT_SECRET (déjà connu de Keycloak) et génère les secrets
 # des clients argocd / grafana / headlamp.
-# - gitops/platform/dex/sealed-secret.yaml     -> dex (tous les secrets clients)
-# - gitops/platform/argocd/sealed-secret.yaml  -> Argo CD (son secret client)
+# - gitops/envs/lab/dex/sealed-secret.yaml     -> dex (tous les secrets clients)
+# - gitops/envs/lab/argocd/sealed-secret.yaml  -> Argo CD (son secret client)
 # - ~/kube-secrets-backup/sso-secrets.env      -> copie EN CLAIR, hors Git
 #   (GRAFANA/HEADLAMP_CLIENT_SECRET serviront aux étapes suivantes)
 # ---------------------------------------------------------------------------
@@ -15,8 +15,8 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BACKUP_DIR="$HOME/kube-secrets-backup"
 KC_ENV="$BACKUP_DIR/keycloak-secrets.env"
 SSO_ENV="$BACKUP_DIR/sso-secrets.env"
-DEX_OUT="$REPO_ROOT/gitops/platform/dex/sealed-secret.yaml"
-ARGO_OUT="$REPO_ROOT/gitops/platform/argocd/sealed-secret.yaml"
+DEX_OUT="$REPO_ROOT/gitops/envs/lab/dex/sealed-secret.yaml"
+ARGO_OUT="$REPO_ROOT/gitops/envs/lab/argocd/sealed-secret.yaml"
 
 for f in "$DEX_OUT" "$ARGO_OUT"; do
   [[ -f "$f" ]] && { echo "$f existe déjà : supprime-le pour régénérer." >&2; exit 1; }

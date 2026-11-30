@@ -1,5 +1,6 @@
 # ---------------------------------------------------------------------------
-# Keycloak (IdP) + PostgreSQL : gitops/platform/keycloak (kustomize)
+# Keycloak (IdP) + PostgreSQL : overlay kustomize gitops/envs/lab/keycloak
+#   (base réutilisable : gitops/components/keycloak/base)
 # ---------------------------------------------------------------------------
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -15,7 +16,7 @@ spec:
   source:
     repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
     targetRevision: main
-    path: gitops/platform/keycloak
+    path: gitops/envs/lab/keycloak # overlay kustomize
   destination:
     server: https://kubernetes.default.svc
     namespace: keycloak

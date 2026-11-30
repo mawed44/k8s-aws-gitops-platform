@@ -1,0 +1,34 @@
+# ---------------------------------------------------------------------------
+# OVERLAY "lab" de Keycloak : la base + ce qui est propre à cet environnement
+#   https://keycloak.18-168-180-31.sslip.io
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: keycloak
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: keycloak
+      app.kubernetes.io/managed-by: argocd
+
+resources:
+  - ../../../components/keycloak/base
+  - sealed-secret.yaml # généré par scripts/seal-keycloak-secrets.sh
+  - ingress.yaml
+
+patches:
+  # URLs publiques de cet environnement
+  - target:
+      kind: Deployment
+      name: keycloak
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: KC_HOSTNAME
+          value: https://keycloak.18-168-180-31.sslip.io
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: DEX_URL # utilisée par le realm (redirection du client "dex")
+          value: https://dex.18-168-180-31.sslip.io

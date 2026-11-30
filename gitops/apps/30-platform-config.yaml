@@ -1,5 +1,6 @@
 # ---------------------------------------------------------------------------
-# Configuration de la plateforme (manifestes simples, dossier gitops/platform/config) :
+# Configuration de la plateforme (overlay kustomize gitops/envs/lab/platform-config,
+#   base réutilisable gitops/components/platform-config/base) :
 # émetteurs Let's Encrypt, Ingress des outils...
 # Déployé APRÈS cert-manager (ses CRD doivent exister) : retry si trop tôt.
 # ---------------------------------------------------------------------------
@@ -17,7 +18,7 @@ spec:
   source:
     repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
     targetRevision: main
-    path: gitops/platform/config
+    path: gitops/envs/lab/platform-config # overlay kustomize
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

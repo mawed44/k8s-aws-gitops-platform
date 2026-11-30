@@ -8,6 +8,7 @@ l'utiliser**. Il est mis à jour au fur et à mesure de l'avancement.
 | [README.md](README.md) (cette page) | État d'avancement par rapport au sujet, bonus compris |
 | [choix-techniques.md](choix-techniques.md) | Justification de chaque outil et alternatives écartées |
 | [reconstruction-cluster.md](reconstruction-cluster.md) | Détruire puis reconstruire le cluster de zéro avec Ansible |
+| [../gitops/README.md](../gitops/README.md) | Organisation du dépôt GitOps (kustomize, valeurs Helm, ajouter un environnement ou un composant) |
 
 **Légende :** ✅ fait et vérifié · 🟡 partiel ou en cours · ⏳ à faire · 👥 partie
 application (dépôt séparé, prise en charge par un coéquipier)
@@ -36,7 +37,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Monitoring : **alertes** | 🟡 | Alertmanager et règles par défaut actifs ; **aucun canal de notification** configuré, règles propres au projet à ajouter |
 | Logs | ✅ | **Loki** (stockage) + **Alloy** (collecte sur chaque nœud), consultables dans Grafana |
 | Dépôt GitOps + opérateur | ✅ | **Argo CD** (app-of-apps, auto-géré) |
-| Manifestes réutilisables en **kustomize** | 🟡 | Seul Keycloak est en kustomize : **structure base/overlay à généraliser** |
+| Manifestes réutilisables en **kustomize** | ✅ | `gitops/components/` (bases kustomize + valeurs Helm génériques) et `gitops/envs/lab/` (overlays). Domaine, IP et EFS uniquement dans `envs/lab/`. Migration vérifiée : rendu Helm **identique à l'octet** pour les 11 charts. Voir [gitops/README.md](../gitops/README.md) |
 
 ## 3. Bonnes pratiques
 
@@ -101,7 +102,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 ## 7. Reste à faire côté infrastructure
 
 1. ✅ Reconstruction complète testée et chronométrée.
-2. ⏳ Généraliser kustomize dans `gitops/`.
+2. ✅ Structure kustomize `components/` (réutilisable) + `envs/lab/` (overlays).
 3. ⏳ Alertes : canal de notification, règles du projet, ServiceMonitors (Traefik, Argo CD, cert-manager).
 4. ⏳ CronJob de sauvegarde d'etcd.
 5. ⏳ Compléter les limits ; politique « registre autorisé » pour l'application.

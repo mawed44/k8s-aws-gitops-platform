@@ -1,0 +1,8 @@
+# metrics-server (chart kubernetes-sigs/metrics-server) — valeurs génériques
+# --kubelet-insecure-tls : certificats des kubelets kubeadm auto-signés
+# (trafic interne au VPC). Amélioration possible : serverTLSBootstrap.
+args:
+  - --kubelet-insecure-tls
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 200Mi }

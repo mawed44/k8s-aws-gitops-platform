@@ -1,0 +1,21 @@
+# kube-prometheus-stack — environnement "lab"
+#   https://grafana.18-168-180-31.sslip.io  (SSO via https://dex.18-168-180-31.sslip.io)
+grafana:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - grafana.18-168-180-31.sslip.io
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.18-168-180-31.sslip.io
+  grafana.ini:
+    server:
+      root_url: https://grafana.18-168-180-31.sslip.io
+    auth.generic_oauth:
+      auth_url: https://dex.18-168-180-31.sslip.io/auth
+      token_url: https://dex.18-168-180-31.sslip.io/token
+      api_url: https://dex.18-168-180-31.sslip.io/userinfo

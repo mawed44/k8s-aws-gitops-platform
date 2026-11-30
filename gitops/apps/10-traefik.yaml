@@ -18,53 +18,19 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: platform
-  source:
-    repoURL: https://traefik.github.io/charts
-    chart: traefik
-    targetRevision: 43.0.0 # Traefik v3.8.0 (schéma de valeurs validé)
-    helm:
-      valuesObject:
-        deployment:
-          kind: DaemonSet
-        updateStrategy:
-          type: RollingUpdate
-          rollingUpdate:
-            maxUnavailable: 1
-            maxSurge: 0
-        ingressClass:
-          enabled: true
-          isDefaultClass: true
-        service:
-          spec:
-            type: NodePort
-            externalTrafficPolicy: Local
-        ports:
-          web:
-            nodePort: 80
-            # Tout le HTTP est redirigé vers HTTPS (301)...
-            http:
-              redirections:
-                entryPoint:
-                  to: websecure
-                  scheme: https
-                  permanent: true
-            # ...sauf les challenges Let's Encrypt de cert-manager (HTTP-01)
-            allowACMEByPass: true
-          websecure:
-            nodePort: 443
-        providers:
-          kubernetesIngress:
-            publishedService:
-              enabled: false
-            # IP publiée dans le statut des Ingress (EIP de kube-1) :
-            # sans elle, Argo CD voit les Ingress "Progressing" indéfiniment
-            ingressEndpoint:
-              ip: 18.168.180.31
-        accessLog:
-          enabled: true
-        resources:
-          requests: { cpu: 50m, memory: 64Mi }
-          limits: { memory: 256Mi }
+  sources:
+    # Valeurs Helm versionnées dans ce dépôt (référencées par "$values")
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      ref: values
+    # Chart Helm officiel
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      targetRevision: 43.0.0 # Traefik v3.8.0
+      helm:
+        valueFiles:
+          - $values/gitops/components/traefik/values.yaml # générique
+          - $values/gitops/envs/lab/traefik/values.yaml # propre au lab
   destination:
     server: https://kubernetes.default.svc
     namespace: traefik

@@ -1,6 +1,8 @@
 # ---------------------------------------------------------------------------
-# Keycloak : fournisseur d'identité (IdP) du cluster.
-#   https://keycloak.18-168-180-31.sslip.io
+# Keycloak : fournisseur d'identité (IdP) du cluster — BASE réutilisable.
+# Aucune donnée d'environnement ici : l'URL publique (KC_HOSTNAME), l'URL de
+# dex (DEX_URL, utilisée par le realm) et l'Ingress viennent de l'overlay
+# gitops/envs/<env>/keycloak.
 # Les secrets (admin, base, clients OIDC, mots de passe initiaux) viennent du
 # SealedSecret "keycloak-secrets" via envFrom. Le realm "kube" est importé au
 # démarrage depuis realm-kube.json (variables ${...} remplacées par Keycloak).
@@ -64,8 +66,6 @@ spec:
               value: keycloak
             - name: KC_DB_USERNAME
               value: keycloak
-            - name: KC_HOSTNAME
-              value: https://keycloak.18-168-180-31.sslip.io
             - name: KC_HTTP_ENABLED # TLS terminé par Traefik
               value: "true"
             - name: KC_PROXY_HEADERS
@@ -106,28 +106,3 @@ spec:
         - name: realm-import
           configMap:
             name: keycloak-realm
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: keycloak
-  namespace: keycloak
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-spec:
-  ingressClassName: traefik
-  tls:
-    - hosts:
-        - keycloak.18-168-180-31.sslip.io
-      secretName: keycloak-tls
-  rules:
-    - host: keycloak.18-168-180-31.sslip.io
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: keycloak
-                port:
-                  name: http

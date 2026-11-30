@@ -107,7 +107,8 @@ Toutes les interfaces utilisent la **même connexion** : un compte Keycloak.
 | `terraform/envs/lab/` | Environnement « lab » qui assemble les modules |
 | `ansible/` | Installation et configuration du cluster kubeadm |
 | `gitops/apps/` | Une Application Argo CD par composant (« app-of-apps ») |
-| `gitops/platform/` | Manifestes propres au projet (Keycloak, RBAC, politiques, secrets chiffrés) |
+| `gitops/components/` | Composants **réutilisables** : bases kustomize et valeurs Helm génériques |
+| `gitops/envs/lab/` | Ce qui est propre au lab : overlays kustomize, domaine, IP, secrets chiffrés ([détails](gitops/README.md)) |
 | `scripts/` | Tunnel d'accès, génération des secrets, auto-vérification |
 | `docs/` | État d'avancement, choix techniques, reconstruction du cluster |
 

@@ -1,0 +1,5 @@
+# csi-driver-nfs (chart kubernetes-csi) — valeurs génériques
+# Requests/limits : valeurs par défaut du chart (définies pour chaque conteneur).
+# Les StorageClasses dépendent du serveur NFS (EFS) : voir envs/<env>/.
+controller:
+  replicas: 1

@@ -1,0 +1,7 @@
+# Traefik — environnement "lab"
+providers:
+  kubernetesIngress:
+    # IP publiée dans le statut des Ingress (EIP de kube-1) : sans elle,
+    # Argo CD voit les Ingress "Progressing" indéfiniment
+    ingressEndpoint:
+      ip: 18.168.180.31

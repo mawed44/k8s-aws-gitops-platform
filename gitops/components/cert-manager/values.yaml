@@ -1,0 +1,15 @@
+# cert-manager (chart jetstack) — valeurs génériques
+crds:
+  enabled: true
+  keep: true # supprimer l'app ne supprime pas les certificats
+resources:
+  requests: { cpu: 10m, memory: 64Mi }
+  limits: { memory: 256Mi }
+webhook:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+cainjector:
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }

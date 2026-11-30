@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# Catalogue des composants de la plateforme (app-of-apps).
+# L'application racine "root" (créée par Ansible) pointe sur ce dossier.
+# Chaque Application assemble :
+#   gitops/components/<composant>/   réutilisable (aucune IP, aucun domaine)
+#   gitops/envs/lab/<composant>/     propre à l'environnement "lab"
+# Ordre de déploiement : annotation argocd.argoproj.io/sync-wave.
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - 00-project-platform.yaml
+  - 01-argocd.yaml
+  - 05-metrics-server.yaml
+  - 10-traefik.yaml
+  - 15-sealed-secrets.yaml
+  - 20-cert-manager.yaml
+  - 25-csi-driver-nfs.yaml
+  - 30-platform-config.yaml
+  - 40-keycloak.yaml
+  - 45-dex.yaml
+  - 50-kube-prometheus-stack.yaml
+  - 55-loki.yaml
+  - 56-alloy.yaml
+  - 60-headlamp.yaml

@@ -137,6 +137,23 @@ qui sont figées dans le dépôt.
     comprise.
 - **Écarté :** Flux, équivalent fonctionnel mais sans interface web intégrée.
 
+### kustomize : réutilisable d'un côté, environnement de l'autre
+- **Rôle :** séparer ce qui est **réutilisable** (`gitops/components/`) de ce qui
+  est **propre à un environnement** (`gitops/envs/lab/` : domaine, IP, EFS,
+  secrets chiffrés).
+- **Comment :**
+  - manifestes du projet (Keycloak, RBAC, politiques) : **base** kustomize +
+    **overlay** par environnement ;
+  - charts Helm : deux fichiers de valeurs superposés (générique puis lab),
+    lus par Argo CD grâce aux *multi-sources* (`$values`).
+- **Pourquoi :** créer un nouvel environnement revient à copier `envs/lab/` et
+  à changer quelques lignes ; les composants ne sont pas dupliqués.
+- **Écarté :** `helmCharts` dans kustomize. Il faut activer `--enable-helm` dans
+  Argo CD, et les deux outils se retrouvent mélangés. Les multi-sources gardent
+  Helm et kustomize chacun dans son rôle.
+- **Vérification de la migration :** le rendu Helm avant et après est
+  **identique à l'octet** pour les 11 charts.
+
 ### Helm
 - **Rôle :** installer des logiciels packagés (charts) en ne fournissant que des
   valeurs.

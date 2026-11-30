@@ -1,0 +1,11 @@
+# Argo CD — environnement "lab"   https://argocd.18-168-180-31.sslip.io
+global:
+  domain: argocd.18-168-180-31.sslip.io
+configs:
+  cm:
+    oidc.config: |
+      name: Keycloak
+      issuer: https://dex.18-168-180-31.sslip.io
+      clientID: argocd
+      clientSecret: $argocd-oidc:clientSecret
+      requestedScopes: ["openid", "profile", "email", "groups"]

@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# BASE Keycloak (réutilisable, sans donnée d'environnement)
+#   Keycloak + PostgreSQL + NetworkPolicies + realm "kube" versionné.
+# À compléter par un overlay (gitops/envs/<env>/keycloak) qui fournit :
+#   - le SealedSecret "keycloak-secrets" (chiffré pour CE cluster),
+#   - les variables KC_HOSTNAME et DEX_URL,
+#   - l'Ingress (nom de domaine public).
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: keycloak
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: keycloak
+      app.kubernetes.io/managed-by: argocd
+
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - keycloak.yaml
+  - networkpolicy.yaml
+
+# Le realm est versionné dans Git ; le suffixe de hash du ConfigMap
+# redémarre Keycloak automatiquement si le fichier change.
+# Les ${VARIABLES} du fichier sont remplacées par Keycloak à l'import.
+configMapGenerator:
+  - name: keycloak-realm
+    files:
+      - realm-kube.json

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Headlamp : dashboard Kubernetes.  https://headlamp.18-168-180-31.sslip.io
+# Headlamp : dashboard Kubernetes.
 # Connexion OIDC (dex -> Keycloak) : Headlamp transmet le jeton de
 # l'UTILISATEUR à l'API server -> chacun voit/agit selon SON RBAC
 # (platform-admins = tout, viewers = lecture seule...).
@@ -18,55 +18,22 @@ metadata:
 spec:
   project: platform
   sources:
-    # 1) Configuration OIDC chiffrée (secret "headlamp-oidc")
+    # Valeurs Helm versionnées dans ce dépôt (référencées par "$values")
     - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
       targetRevision: main
-      path: gitops/platform/headlamp
-    # 2) Chart Headlamp
+      ref: values
+    # Secrets chiffrés de l'environnement (kustomize)
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      path: gitops/envs/lab/headlamp
+    # Chart Helm officiel
     - repoURL: https://kubernetes-sigs.github.io/headlamp/
       chart: headlamp
       targetRevision: 0.46.0
       helm:
-        valuesObject:
-          config:
-            oidc:
-              secret:
-                create: false
-              externalSecret:
-                enabled: true
-                name: headlamp-oidc
-                hasScopes: true
-          clusterRoleBinding:
-            create: false
-          podSecurityContext:
-            seccompProfile:
-              type: RuntimeDefault
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 100
-            runAsGroup: 101
-            privileged: false
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          ingress:
-            enabled: true
-            ingressClassName: traefik
-            annotations:
-              cert-manager.io/cluster-issuer: letsencrypt-prod
-            hosts:
-              - host: headlamp.18-168-180-31.sslip.io
-                paths:
-                  - path: /
-                    type: Prefix
-            tls:
-              - secretName: headlamp-tls
-                hosts:
-                  - headlamp.18-168-180-31.sslip.io
-          resources:
-            requests: { cpu: 20m, memory: 64Mi }
-            limits: { memory: 256Mi }
+        valueFiles:
+          - $values/gitops/components/headlamp/values.yaml # générique
+          - $values/gitops/envs/lab/headlamp/values.yaml # propre au lab
   destination:
     server: https://kubernetes.default.svc
     namespace: headlamp

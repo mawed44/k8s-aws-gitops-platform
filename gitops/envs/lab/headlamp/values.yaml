@@ -1,0 +1,15 @@
+# Headlamp — environnement "lab"   https://headlamp.18-168-180-31.sslip.io
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: headlamp.18-168-180-31.sslip.io
+      paths:
+        - path: /
+          type: Prefix
+  tls:
+    - secretName: headlamp-tls
+      hosts:
+        - headlamp.18-168-180-31.sslip.io

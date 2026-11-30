@@ -3,7 +3,7 @@
 #   Prometheus (métriques) + Alertmanager (alertes) + Grafana (tableaux de bord)
 #   + node-exporter (nœuds) + kube-state-metrics (objets Kubernetes)
 #   + règles d'alerte et dashboards par défaut.
-# Grafana : https://grafana.18-168-180-31.sslip.io, connexion via dex/Keycloak,
+# Grafana : connexion via dex/Keycloak,
 #   rôle déduit du groupe (platform-admins=Admin, developers=Editor, sinon Viewer).
 # Prometheus/Alertmanager : non exposés (kubectl port-forward).
 # Namespace "privileged" : node-exporter a besoin de hostNetwork/hostPID.
@@ -20,115 +20,22 @@ metadata:
 spec:
   project: platform
   sources:
-    # 1) Secrets chiffrés de Grafana (admin local + client OIDC)
+    # Valeurs Helm versionnées dans ce dépôt (référencées par "$values")
     - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
       targetRevision: main
-      path: gitops/platform/monitoring
-    # 2) Chart kube-prometheus-stack
+      ref: values
+    # Secrets chiffrés de l'environnement (kustomize)
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      path: gitops/envs/lab/kube-prometheus-stack
+    # Chart Helm officiel
     - repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
       targetRevision: 94.2.2
       helm:
-        valuesObject:
-          # ---------------- Prometheus ----------------
-          prometheus:
-            prometheusSpec:
-              # Découvrir TOUS les ServiceMonitors/PodMonitors/règles du cluster
-              serviceMonitorSelectorNilUsesHelmValues: false
-              podMonitorSelectorNilUsesHelmValues: false
-              ruleSelectorNilUsesHelmValues: false
-              probeSelectorNilUsesHelmValues: false
-              retention: 3d
-              retentionSize: 3GB # quota EFS de 20 Go
-              storageSpec:
-                volumeClaimTemplate:
-                  spec:
-                    storageClassName: efs
-                    accessModes: ["ReadWriteOnce"]
-                    resources:
-                      requests:
-                        storage: 4Gi
-              resources:
-                requests: { cpu: 100m, memory: 512Mi }
-                limits: { memory: 1536Mi }
-          # ---------------- Alertmanager ----------------
-          alertmanager:
-            alertmanagerSpec:
-              resources:
-                requests: { cpu: 10m, memory: 32Mi }
-                limits: { memory: 128Mi }
-          # ---------------- Composants du control plane ----------------
-          # (adresses d'écoute ouvertes dans la configuration kubeadm)
-          kubeEtcd:
-            service:
-              port: 2381
-              targetPort: 2381
-          # ---------------- Grafana ----------------
-          grafana:
-            admin:
-              existingSecret: grafana-admin # compte local de secours
-            envFromSecret: grafana-oidc # GRAFANA_CLIENT_SECRET
-            # Logs : Loki (55-loki.yaml), dans le même namespace
-            additionalDataSources:
-              - name: Loki
-                type: loki
-                uid: loki
-                access: proxy
-                url: http://loki.monitoring.svc:3100
-                jsonData:
-                  maxLines: 1000
-            ingress:
-              enabled: true
-              ingressClassName: traefik
-              annotations:
-                cert-manager.io/cluster-issuer: letsencrypt-prod
-              hosts:
-                - grafana.18-168-180-31.sslip.io
-              tls:
-                - secretName: grafana-tls
-                  hosts:
-                    - grafana.18-168-180-31.sslip.io
-            grafana.ini:
-              server:
-                root_url: https://grafana.18-168-180-31.sslip.io
-              auth:
-                # Redirige directement vers Keycloak ; /login?disableAutoLogin=true
-                # permet encore d'utiliser le compte admin local
-                oauth_auto_login: true
-              auth.generic_oauth:
-                enabled: true
-                name: Keycloak
-                client_id: grafana
-                client_secret: $__env{GRAFANA_CLIENT_SECRET}
-                scopes: openid profile email groups
-                auth_url: https://dex.18-168-180-31.sslip.io/auth
-                token_url: https://dex.18-168-180-31.sslip.io/token
-                api_url: https://dex.18-168-180-31.sslip.io/userinfo
-                use_pkce: true
-                allow_sign_up: true
-                login_attribute_path: preferred_username
-                email_attribute_path: email
-                groups_attribute_path: groups
-                role_attribute_path: >-
-                  contains(groups[*], 'platform-admins') && 'Admin'
-                  || contains(groups[*], 'developers') && 'Editor'
-                  || 'Viewer'
-            resources:
-              requests: { cpu: 50m, memory: 128Mi }
-              limits: { memory: 384Mi }
-          # ---------------- Exporters ----------------
-          prometheusOperator:
-            resources:
-              requests: { cpu: 20m, memory: 64Mi }
-              limits: { memory: 256Mi }
-          kube-state-metrics:
-            resources:
-              requests: { cpu: 10m, memory: 64Mi }
-              limits: { memory: 192Mi }
-          prometheus-node-exporter:
-            resources:
-              requests: { cpu: 10m, memory: 32Mi }
-              limits: { memory: 96Mi }
+        valueFiles:
+          - $values/gitops/components/kube-prometheus-stack/values.yaml # générique
+          - $values/gitops/envs/lab/kube-prometheus-stack/values.yaml # propre au lab
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

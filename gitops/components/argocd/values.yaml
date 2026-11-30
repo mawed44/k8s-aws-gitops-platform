@@ -1,0 +1,44 @@
+# Argo CD (chart argo/argo-cd) — valeurs génériques
+# Le domaine et l'émetteur OIDC dépendent de l'environnement :
+# envs/<env>/argocd/values.yaml.
+# Doit rester cohérent avec l'amorçage Ansible
+# (ansible/roles/argocd/templates/argocd-values.yaml.j2).
+configs:
+  params:
+    server.insecure: true
+  cm:
+    timeout.reconciliation: 180s
+    # Compte local conservé tant que le SSO n'est pas validé
+    admin.enabled: true
+  rbac:
+    # Sans groupe reconnu : aucun droit
+    policy.default: ""
+    scopes: "[groups]"
+    policy.csv: |
+      g, platform-admins, role:admin
+      g, developers, role:readonly
+      g, viewers, role:readonly
+dex:
+  enabled: false
+notifications:
+  enabled: false
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 1Gi }
+server:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+repoServer:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+applicationSet:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+redis:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }

@@ -15,64 +15,23 @@ metadata:
 spec:
   project: platform
   sources:
-    # 1) Secret OIDC chiffré (client "argocd" de dex)
+    # Valeurs Helm versionnées dans ce dépôt (référencées par "$values")
     - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
       targetRevision: main
-      path: gitops/platform/argocd
-    # 2) Chart Argo CD (même version que l'amorçage Ansible)
+      ref: values
+    # Secrets chiffrés de l'environnement (kustomize)
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      path: gitops/envs/lab/argocd
+    # Chart Helm officiel
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-cd
       targetRevision: 10.20.0 # Argo CD v3.6.3
       helm:
         releaseName: argocd
-        valuesObject:
-          global:
-            domain: argocd.18-168-180-31.sslip.io
-          configs:
-            params:
-              server.insecure: true
-            cm:
-              timeout.reconciliation: 180s
-              # Compte local conservé tant que le SSO n'est pas validé
-              admin.enabled: true
-              oidc.config: |
-                name: Keycloak
-                issuer: https://dex.18-168-180-31.sslip.io
-                clientID: argocd
-                clientSecret: $argocd-oidc:clientSecret
-                requestedScopes: ["openid", "profile", "email", "groups"]
-            rbac:
-              # Sans groupe reconnu : aucun droit
-              policy.default: ""
-              scopes: "[groups]"
-              policy.csv: |
-                g, platform-admins, role:admin
-                g, developers, role:readonly
-                g, viewers, role:readonly
-          dex:
-            enabled: false
-          notifications:
-            enabled: false
-          controller:
-            resources:
-              requests: { cpu: 100m, memory: 384Mi }
-              limits: { memory: 1Gi }
-          server:
-            resources:
-              requests: { cpu: 50m, memory: 128Mi }
-              limits: { memory: 384Mi }
-          repoServer:
-            resources:
-              requests: { cpu: 50m, memory: 128Mi }
-              limits: { memory: 512Mi }
-          applicationSet:
-            resources:
-              requests: { cpu: 25m, memory: 64Mi }
-              limits: { memory: 256Mi }
-          redis:
-            resources:
-              requests: { cpu: 25m, memory: 64Mi }
-              limits: { memory: 256Mi }
+        valueFiles:
+          - $values/gitops/components/argocd/values.yaml # générique
+          - $values/gitops/envs/lab/argocd/values.yaml # propre au lab
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

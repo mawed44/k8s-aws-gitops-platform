@@ -1,0 +1,31 @@
+# dex (chart dexidp/dex) — valeurs génériques
+# Fédération OIDC : Argo CD / Grafana / Headlamp / kubectl -> dex -> Keycloak.
+# Les URLs (issuer, connecteur, redirections) et l'Ingress dépendent de
+# l'environnement : envs/<env>/dex/values.yaml.
+# Secrets : SealedSecret "dex-secrets" injecté en variables d'environnement ;
+# dex remplace les $VARIABLES de sa configuration.
+envFrom:
+  - secretRef:
+      name: dex-secrets
+config:
+  storage:
+    type: kubernetes
+    config:
+      inCluster: true
+  oauth2:
+    skipApprovalScreen: true
+podSecurityContext:
+  runAsNonRoot: true
+  # L'image déclare "USER dex" (nom) : Kubernetes exige un UID numérique
+  # pour vérifier runAsNonRoot -> UID 1001 de l'image
+  runAsUser: 1001
+  runAsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+resources:
+  requests: { cpu: 10m, memory: 32Mi }
+  limits: { memory: 128Mi }

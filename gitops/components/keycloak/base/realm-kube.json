@@ -61,7 +61,7 @@
       "secret": "${DEX_CLIENT_SECRET}",
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["https://dex.18-168-180-31.sslip.io/callback"],
+      "redirectUris": ["${DEX_URL}/callback"],
       "webOrigins": ["+"],
       "protocolMappers": [
         {

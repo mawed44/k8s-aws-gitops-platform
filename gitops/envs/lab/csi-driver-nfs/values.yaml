@@ -1,0 +1,31 @@
+# csi-driver-nfs — environnement "lab" : StorageClasses sur l'EFS du groupe
+#  - efs         (défaut)  : le dossier est supprimé avec le PVC
+#  - efs-retain            : le dossier est CONSERVÉ (bases de données)
+# Rappel : quota de 20 Go sur l'EFS (alarme CloudWatch à 18 Go).
+storageClasses:
+  - name: efs
+    annotations:
+      storageclass.kubernetes.io/is-default-class: "true"
+    parameters: &efs-params
+      server: fs-0bcc2061a2e91ba51.efs.eu-west-2.amazonaws.com
+      share: /
+      # Dossier lisible sur l'EFS : <namespace>-<pvc>-<pv>
+      subDir: ${pvc.metadata.namespace}-${pvc.metadata.name}-${pv.metadata.name}
+      mountPermissions: "0777"
+    reclaimPolicy: Delete
+    volumeBindingMode: Immediate
+    allowVolumeExpansion: true
+    mountOptions: &efs-mount
+      - nfsvers=4.1
+      - rsize=1048576
+      - wsize=1048576
+      - hard
+      - timeo=600
+      - retrans=2
+      - noresvport
+  - name: efs-retain
+    parameters: *efs-params
+    reclaimPolicy: Retain
+    volumeBindingMode: Immediate
+    allowVolumeExpansion: true
+    mountOptions: *efs-mount

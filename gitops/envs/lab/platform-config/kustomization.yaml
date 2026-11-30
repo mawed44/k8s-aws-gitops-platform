@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------------------
+# OVERLAY "lab" de platform-config : la base + l'Ingress public d'Argo CD
+# (seul élément qui dépend du nom de domaine de cet environnement).
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: platform-config
+      app.kubernetes.io/managed-by: argocd
+
+resources:
+  - ../../../components/platform-config/base
+  - argocd-ingress.yaml

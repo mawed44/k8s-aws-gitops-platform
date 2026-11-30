@@ -13,26 +13,18 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: platform
-  source:
-    repoURL: https://charts.jetstack.io
-    chart: cert-manager
-    targetRevision: v1.21.3
-    helm:
-      valuesObject:
-        crds:
-          enabled: true
-          keep: true # supprimer l'app ne supprime pas les certificats
-        resources:
-          requests: { cpu: 10m, memory: 64Mi }
-          limits: { memory: 256Mi }
-        webhook:
-          resources:
-            requests: { cpu: 10m, memory: 32Mi }
-            limits: { memory: 128Mi }
-        cainjector:
-          resources:
-            requests: { cpu: 10m, memory: 64Mi }
-            limits: { memory: 256Mi }
+  sources:
+    # Valeurs Helm versionnées dans ce dépôt (référencées par "$values")
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      ref: values
+    # Chart Helm officiel
+    - repoURL: https://charts.jetstack.io
+      chart: cert-manager
+      targetRevision: v1.21.3
+      helm:
+        valueFiles:
+          - $values/gitops/components/cert-manager/values.yaml # générique
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager

@@ -8,7 +8,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO_ROOT/gitops/platform/monitoring/sealed-secrets.yaml"
+OUT="$REPO_ROOT/gitops/envs/lab/kube-prometheus-stack/sealed-secrets.yaml"
 BACKUP_DIR="$HOME/kube-secrets-backup"
 SSO_ENV="$BACKUP_DIR/sso-secrets.env"
 GRAFANA_ENV="$BACKUP_DIR/grafana-secrets.env"

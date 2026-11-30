@@ -7,7 +7,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO_ROOT/gitops/platform/headlamp/sealed-secret.yaml"
+OUT="$REPO_ROOT/gitops/envs/lab/headlamp/sealed-secret.yaml"
 SSO_ENV="$HOME/kube-secrets-backup/sso-secrets.env"
 DOMAIN="18-168-180-31.sslip.io"
 

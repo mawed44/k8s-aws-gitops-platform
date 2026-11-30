@@ -1,0 +1,18 @@
+# ---------------------------------------------------------------------------
+# BASE "platform-config" (réutilisable) : configuration transverse du cluster
+#   - émetteurs de certificats Let's Encrypt (ClusterIssuers)
+#   - RBAC des groupes OIDC (platform-admins, developers, viewers)
+#   - politiques d'admission natives (ValidatingAdmissionPolicy)
+# ---------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: platform-config
+      app.kubernetes.io/managed-by: argocd
+
+resources:
+  - cluster-issuers.yaml
+  - rbac-oidc.yaml
+  - admission-policies.yaml

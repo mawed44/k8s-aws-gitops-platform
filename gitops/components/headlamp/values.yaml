@@ -1,0 +1,29 @@
+# Headlamp (chart kubernetes-sigs/headlamp) — valeurs génériques
+# Connexion OIDC : Headlamp transmet le jeton de l'UTILISATEUR à l'API server
+# -> chacun voit/agit selon SON RBAC. Aucun droit propre (pas de
+# ClusterRoleBinding) : moindre privilège.
+config:
+  oidc:
+    secret:
+      create: false
+    externalSecret:
+      enabled: true
+      name: headlamp-oidc # SealedSecret de l'environnement
+      hasScopes: true
+clusterRoleBinding:
+  create: false
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 100
+  runAsGroup: 101
+  privileged: false
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+resources:
+  requests: { cpu: 20m, memory: 64Mi }
+  limits: { memory: 256Mi }

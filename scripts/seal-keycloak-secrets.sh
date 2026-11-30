@@ -3,14 +3,14 @@
 # Génère des mots de passe aléatoires pour Keycloak et les CHIFFRE en
 # SealedSecret (seul le cluster peut les déchiffrer).
 #   ./scripts/seal-keycloak-secrets.sh
-# - gitops/platform/keycloak/sealed-secret.yaml  -> à commiter (chiffré)
+# - gitops/envs/lab/keycloak/sealed-secret.yaml  -> à commiter (chiffré)
 # - ~/kube-secrets-backup/keycloak-secrets.env   -> copie EN CLAIR, hors Git
 #   (mots de passe de connexion, DEX_CLIENT_SECRET réutilisé pour dex)
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO_ROOT/gitops/platform/keycloak/sealed-secret.yaml"
+OUT="$REPO_ROOT/gitops/envs/lab/keycloak/sealed-secret.yaml"
 BACKUP_DIR="$HOME/kube-secrets-backup"
 ENV_FILE="$BACKUP_DIR/keycloak-secrets.env"
 

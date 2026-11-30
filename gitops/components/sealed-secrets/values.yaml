@@ -1,0 +1,6 @@
+# Sealed Secrets (chart bitnami-labs) — valeurs génériques
+# Nom "sealed-secrets-controller" dans kube-system = valeurs par défaut de kubeseal.
+fullnameOverride: sealed-secrets-controller
+resources:
+  requests: { cpu: 10m, memory: 32Mi }
+  limits: { memory: 128Mi }
