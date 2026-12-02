@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: applications
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Applications déployées dans leurs namespaces dédiés
+  sourceRepos:
+    - https://github.com/valentinCHEEL/kube-sample-app.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: laravel
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
