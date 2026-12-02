@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: laravel
+  namespace: argocd
+spec:
+  project: applications
+  source:
+    repoURL: https://github.com/valentinCHEEL/kube-sample-app.git
+    targetRevision: main
+    path: charts/laravel
+    helm:
+      releaseName: laravel
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: laravel
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
