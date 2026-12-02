@@ -1,3 +1,9 @@
+# ---------------------------------------------------------------------------
+# Projet Argo CD "applications" : applications métier (dépôts séparés).
+# Limité au dépôt de l'application et au namespace "laravel".
+# Seule ressource de niveau cluster autorisée : le Namespace
+# (nécessaire à CreateNamespace=true).
+# ---------------------------------------------------------------------------
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -12,7 +18,9 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: laravel
-  clusterResourceWhitelist: []
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
   namespaceResourceWhitelist:
     - group: "*"
       kind: "*"

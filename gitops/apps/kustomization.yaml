@@ -12,6 +12,7 @@ kind: Kustomization
 resources:
   - 00-project-platform.yaml
   - 01-argocd.yaml
+  - 02-project-applications.yaml
   - 05-metrics-server.yaml
   - 10-traefik.yaml
   - 15-sealed-secrets.yaml
@@ -26,3 +27,4 @@ resources:
   - 56-alloy.yaml
   - 57-monitoring-config.yaml
   - 60-headlamp.yaml
+  - 70-laravel.yaml
