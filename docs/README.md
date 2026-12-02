@@ -10,6 +10,7 @@ l'utiliser**. Il est mis à jour au fur et à mesure de l'avancement.
 | [reconstruction-cluster.md](reconstruction-cluster.md) | Détruire puis reconstruire le cluster de zéro avec Ansible |
 | [monitoring-alertes.md](monitoring-alertes.md) | Monitoring, logs et alertes Discord : ce qui est collecté, les règles, la démo |
 | [sauvegarde-etcd.md](sauvegarde-etcd.md) | CronJob de sauvegarde d'etcd : pourquoi, comment, restauration |
+| [application-laravel.md](application-laravel.md) | Intégration de l'application Laravel : Argo CD multi-sources, secrets scellés, stockage, problèmes rencontrés |
 | [../gitops/README.md](../gitops/README.md) | Organisation du dépôt GitOps (kustomize, valeurs Helm, ajouter un environnement ou un composant) |
 
 **Légende :** ✅ fait et vérifié · 🟡 partiel ou en cours · ⏳ à faire · 👥 partie
@@ -27,7 +28,7 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Cluster provisionné avec **Ansible**, reconstructible | ✅ | `00-reset-cluster.yml` puis `site.yml` : cluster détruit et reconstruit en **une commande, 10 min 47 s**, self-check entièrement vert (testé le 30/11/2026). Voir [reconstruction-cluster.md](reconstruction-cluster.md) |
 | Stockage persistant sur l'**EFS** partagé | ✅ | csi-driver-nfs, StorageClasses `efs` (défaut) et `efs-retain` ; PVC de Keycloak, Prometheus et Loki |
 | Arrêt automatique le soir | ✅ | EventBridge Scheduler (21h, heure de Paris) |
-| Deux dépôts séparés : infrastructure / application | 🟡 | Infrastructure : ce dépôt ✅. Application : 👥 |
+| Deux dépôts séparés : infrastructure / application | ✅ | Infrastructure : ce dépôt. Application : `valentinCHEEL/kube-sample-app` (👥), déployée par Argo CD avec les valeurs et secrets du lab. Voir [application-laravel.md](application-laravel.md) |
 
 ## 2. Objectifs : outillage du cluster
 
@@ -50,10 +51,10 @@ application (dépôt séparé, prise en charge par un coéquipier)
 | Secrets dans des Secrets, configuration dans des ConfigMaps | ✅ | Ex. : realm Keycloak en ConfigMap, mots de passe en SealedSecret |
 | Labels recommandés (`app.kubernetes.io/*`) | 🟡 | Sur les manifestes du projet ; contrôlés par une politique d'admission (`require-app-label`) |
 | Redondance (réplicas, anti-affinité) | 👥 | Partie application |
-| Persistance de la base de données | ✅ / 👥 | Infra prête (EFS) ; base de l'application : 👥 |
+| Persistance de la base de données | ✅ | MySQL sur un PVC EFS `efs-retain` de 2 Gi (02/12/2026) |
 | **CronJob** utile | ✅ | **Sauvegarde d'etcd** 2 fois par jour : snapshot vérifié, compressé (≈ 9 Mo), 7 jours conservés sur l'EFS (`efs-retain`), alerte Discord si aucun succès depuis 36 h. Testé le 30/11/2026. Restauration documentée, à répéter. Voir [sauvegarde-etcd.md](sauvegarde-etcd.md). Dump de la base de l'app : 👥 |
 | HTTPS partout | ✅ | cert-manager + Let's Encrypt, redirection HTTP → HTTPS |
-| Registre privé authentifié | 👥 | Image de l'application ; une politique « registre autorisé » sera ajoutée côté infra |
+| Registre privé authentifié | ✅ | Image privée sur `ghcr.io`, téléchargée avec un `imagePullSecret` scellé (`ghcr-pull`) ; politique « registre autorisé » à ajouter |
 
 ## 4. Sécurité et contrôle
 
