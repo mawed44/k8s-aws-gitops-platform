@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ghcr-pull
+  namespace: laravel
+spec:
+  encryptedData:
+    .dockerconfigjson: AgCFe/gHR92XyZ2eQytCmjM+aCEpJT8rcVHGMhmmQe1dkptQYLBm02lhbwMswUtbJt7yLfsIbY/hwBYfH+41/zTyy4TKwr+iVVhyIWjgSKyEgQ8plBcUc+U1onoFTmv3TrzIGb7EBFuNhdzW9yrmXuRr/VeFDWRBWqkdg1cl/t/w7SqDJbCR/U2FPaqfNN/ENvqARE73f3/fgphiPmyVBMjmO1YniztycBrQgy7RPKQJVUWkigT0QaGL/TvRCf3WxggWWmtatKWmo7Guyh1F5b62WUGbfNhVy1r3hgAhPTQuVg1804oxGa94O3V8oK/et7hs85LSQYoZQANtO/hD8+nheH9PXS/aushBzidmVZLHKuFwYxHG3nEsxsWS2xtWV24r2fEInIusb9x7RpuWKsnh32uD7ZP/E/Lq1TuH1MArCNGCgng5byEQa535JPIvGuD4+tEk+O/gcO+lEny+N/HYf6t36N98hQ8/s3Df/4DAxq2tKBLiMKuOLpfZKmWWxS8Jr4xbQU0uIZB2Sm739M3eEH7pHACQGi9fyYY7GGX3K6usYHSX/7VIGX390GddBl1NtdEzB0z1izUEYGBTt/4c7eBieGrgcohpvld3J2MNHYODNbyyg971MFMTK/boodj2ws98kaDBxUer9+k4PipHAbYjBoRRz/vb7k9xcJygOLszYwdd1QNqhob766qlBK0f8Vi+xY7mkE0fTlOdCqEGvtc7ZXmhz71FGMQS+tB8GJt3xYvpPnHrlJwJ6AihZAmHEDN8L8MhQcerO5Iiu27ceK4GLU80gTrIS9G4ptW5v7zTkjXC/Vo9kTbszUWv3VPmF33EBYFzyyqWW/H1h3Z8iCu+BQ1XPP5k7REoUmfpGTnGb3xqO+EO3H1ZtNU2t2eMhib3O4rpZcHOaTFJRBfMjxXGN5RqaVyJ8gh4sb1nHoNwn+cTq0CzC7o=
+  template:
+    metadata:
+      name: ghcr-pull
+      namespace: laravel
+    type: kubernetes.io/dockerconfigjson
