@@ -1,3 +1,10 @@
+# ---------------------------------------------------------------------------
+# Application Laravel (partie application, dépôt de Valentin).
+# Trois sources :
+#   - le chart Helm, dans le dépôt de l'application ;
+#   - les valeurs propres au lab, dans ce dépôt ($values) ;
+#   - les secrets scellés du lab, dans ce dépôt (chiffrés pour CE cluster).
+# ---------------------------------------------------------------------------
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,12 +14,21 @@ metadata:
     argocd.argoproj.io/sync-wave: "70"
 spec:
   project: applications
-  source:
-    repoURL: https://github.com/valentinCHEEL/kube-sample-app.git
-    targetRevision: main
-    path: charts/laravel
-    helm:
-      releaseName: laravel
+  sources:
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/mawed44/k8s-aws-gitops-platform.git
+      targetRevision: main
+      path: gitops/envs/lab/laravel
+    - repoURL: https://github.com/valentinCHEEL/kube-sample-app.git
+      targetRevision: main
+      path: charts/laravel
+      helm:
+        releaseName: laravel
+        valueFiles:
+          - values.yaml
+          - $values/gitops/envs/lab/laravel/values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: laravel

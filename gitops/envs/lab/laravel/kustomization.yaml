@@ -1,0 +1,8 @@
+# Secrets chiffrés de l'application (générés par scripts/seal-laravel-secrets.sh)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: laravel
+resources:
+  - sealed-mysql-auth.yaml
+  - sealed-laravel-app-secrets.yaml
+  - sealed-ghcr-pull.yaml

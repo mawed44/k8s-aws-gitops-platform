@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# Laravel — valeurs propres à l'environnement "lab"
+#   https://laravel.18-168-180-31.sslip.io
+# Le chart vient du dépôt de l'application (valentinCHEEL/kube-sample-app,
+# charts/laravel) ; ce fichier ne surcharge que ce qui dépend du cluster.
+# ---------------------------------------------------------------------------
+
+# Les nœuds du lab sont en x86_64 (amd64) : on retire le nodeSelector arm64
+# du chart. L'image doit donc être construite pour linux/amd64 (ou multi-arch).
+nodeSelector:
+  kubernetes.io/arch: null
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: laravel.18-168-180-31.sslip.io
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: laravel-tls
+      hosts:
+        - laravel.18-168-180-31.sslip.io
+
+mysql:
+  # Base persistante sur l'EFS ; efs-retain : les données survivent à la
+  # suppression de l'application.
+  storage:
+    requestedSize: 2Gi
+    className: efs-retain
