@@ -38,12 +38,15 @@ dans [docs/choix-techniques.md](docs/choix-techniques.md).
 
 | Service | URL |
 |---|---|
+| **Application Laravel** (dépôt [kube-sample-app](https://github.com/valentinCHEEL/kube-sample-app)) | https://laravel.18-168-180-31.sslip.io |
 | Argo CD (GitOps) | https://argocd.18-168-180-31.sslip.io |
 | Keycloak (comptes) | https://keycloak.18-168-180-31.sslip.io |
 | Grafana (monitoring, logs) | https://grafana.18-168-180-31.sslip.io |
 | Headlamp (dashboard) | https://headlamp.18-168-180-31.sslip.io |
 
-Toutes les interfaces utilisent la **même connexion** : un compte Keycloak.
+Toutes les interfaces d'administration utilisent la **même connexion** : un
+compte Keycloak. L'application Laravel est publique (voir
+[docs/application-laravel.md](docs/application-laravel.md)).
 
 ---
 
